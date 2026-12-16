@@ -10,7 +10,7 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
     <style>
-        /* Typographie principale et thème sombre agence */
+        /* Typographie globale et thème sombre tactique */
         body {
             font-family: 'Inter', sans-serif;
             background-color: #060a12;
@@ -42,7 +42,7 @@
             animation: radar-sweep 4s linear infinite;
             transform-origin: 150px 150px;
         }
-        /* Secousse d'urgence lors de l'autodestruction */
+        /* Secousse d'alerte lors de l'autodestruction */
         @keyframes glitch-shake {
             0%, 100% { transform: translate(0, 0) skew(0deg); }
             20% { transform: translate(-4px, 2px) skew(-2deg); }
@@ -60,38 +60,41 @@
     <!-- Conteneur principal de l'application -->
     <div id="app-frame" class="relative w-full max-w-md min-h-screen bg-slate-900 overflow-hidden flex flex-col justify-between">
         
-        <!-- En-tête : titre, son et sélection Solo / Groupe -->
-        <header class="z-20 bg-slate-900/95 backdrop-blur-md border-b border-slate-800 px-4 pt-4 pb-3">
-            <div class="flex items-center justify-between mb-3">
-                <div class="flex items-center gap-2.5">
-                    <span class="w-3 h-3 rounded-full bg-emerald-400 animate-pulse"></span>
-                    <h1 class="font-mono-tech font-black text-lg tracking-widest text-white">MISSION</h1>
-                </div>
+        <!-- En-tête : titre, réglage notifications, vibreur/son, compteur validé et mode Solo / Groupe -->
+        <header class="z-20 bg-slate-900/95 backdrop-blur-md border-b border-slate-800 px-4 pt-3.5 pb-3">
+            <div class="flex items-center justify-between mb-2.5">
                 <div class="flex items-center gap-2">
-                    <button id="btn-sound" onclick="toggleSound()" class="text-[11px] font-mono-tech px-2.5 py-1.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">
-                        🔇 Son
+                    <span class="w-3 h-3 rounded-full bg-emerald-400 animate-pulse"></span>
+                    <h1 class="font-mono-tech font-black text-base tracking-widest text-white">MISSION</h1>
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <!-- Bouton d'ouverture des paramètres de notifications & vibreur -->
+                    <button id="btn-notif-settings" type="button" onclick="toggleNotifModal(true)" class="text-[11px] font-mono-tech px-2.5 py-1.5 rounded-full bg-slate-800 text-cyan-300 border border-slate-700 flex items-center gap-1">
+                        🔔 <span id="notif-header-state">Alertes</span>
                     </button>
-                    <span id="streak-badge" class="text-[11px] font-mono-tech px-2.5 py-1.5 rounded-full bg-amber-500/15 text-amber-400 border border-amber-500/30 font-bold">
-                        🔥 1J
+                    <!-- Badge compteur de missions accomplies avec icône de validation -->
+                    <span id="streak-badge" class="text-[11px] font-mono-tech px-2.5 py-1.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-bold flex items-center gap-1">
+                        ✅ <span id="completed-counter">0</span> OK
                     </span>
                 </div>
             </div>
 
+            <!-- Sélecteur Solo / Groupe -->
             <div class="grid grid-cols-2 gap-1.5 bg-slate-950 p-1 rounded-xl border border-slate-800">
-                <button id="mode-solo" onclick="switchMode('solo')" class="py-2 rounded-lg text-xs font-bold tracking-wider uppercase transition bg-emerald-500/20 text-emerald-400 border border-emerald-500/40">
+                <button id="mode-solo" type="button" onclick="switchMode('solo')" class="py-1.5 rounded-lg text-xs font-bold tracking-wider uppercase transition bg-emerald-500/20 text-emerald-400 border border-emerald-500/40">
                     🕵️ Solo
                 </button>
-                <button id="mode-groupe" onclick="switchMode('groupe')" class="py-2 rounded-lg text-xs font-bold tracking-wider uppercase transition text-slate-400">
+                <button id="mode-groupe" type="button" onclick="switchMode('groupe')" class="py-1.5 rounded-lg text-xs font-bold tracking-wider uppercase transition text-slate-400">
                     👥 Groupe (3)
                 </button>
             </div>
         </header>
 
-        <!-- Zone radar GPS et suivi de position -->
-        <div class="relative flex-1 w-full bg-[#050911] overflow-hidden flex items-center justify-center min-h-[230px]">
+        <!-- Zone radar domicile & indicateur de mission validée -->
+        <div class="relative flex-1 w-full bg-[#050911] overflow-hidden flex items-center justify-center min-h-[205px]">
             <div class="absolute inset-0 opacity-20" style="background-image: linear-gradient(#10b981 1px, transparent 1px), linear-gradient(90deg, #10b981 1px, transparent 1px); background-size: 32px 32px;"></div>
 
-            <svg viewBox="0 0 300 300" class="w-60 h-60 z-10 overflow-visible">
+            <svg viewBox="0 0 300 300" class="w-52 h-52 z-10 overflow-visible">
                 <circle cx="150" cy="150" r="130" fill="rgba(16,185,129,0.06)" stroke="#10b981" stroke-width="1.5" stroke-opacity="0.4" stroke-dasharray="4 4" />
                 <circle cx="150" cy="150" r="85" fill="none" stroke="#10b981" stroke-width="1" stroke-opacity="0.25" />
                 <circle cx="150" cy="150" r="40" fill="none" stroke="#10b981" stroke-width="1" stroke-opacity="0.25" />
@@ -103,7 +106,6 @@
                     <line x1="150" y1="150" x2="150" y2="20" stroke="#34d399" stroke-width="1.5" />
                 </g>
 
-                <!-- Coéquipiers en mode Groupe -->
                 <g id="svg-squad" class="hidden">
                     <circle cx="215" cy="95" r="5" fill="#34d399" stroke="#ffffff" stroke-width="1.5" />
                     <text x="215" y="84" text-anchor="middle" fill="#a7f3d0" font-size="9" font-family="monospace">Alex</text>
@@ -111,171 +113,606 @@
                     <text x="85" y="210" text-anchor="middle" fill="#fde68a" font-size="9" font-family="monospace">Sarah</text>
                 </g>
 
-                <!-- Position de l'agent -->
                 <g id="agent-dot" transform="translate(150, 150)">
                     <circle cx="0" cy="0" r="14" fill="#22d3ee" fill-opacity="0.3" class="radar-ping" />
                     <circle cx="0" cy="0" r="6" fill="#22d3ee" stroke="#ffffff" stroke-width="2" />
                 </g>
             </svg>
 
-            <!-- Indicateur GPS -->
+            <!-- Indicateur GPS & Horloge locale -->
             <div class="absolute top-3 left-3 right-3 z-20 flex justify-between items-start pointer-events-none">
                 <div class="bg-slate-950/90 border border-slate-800 px-3 py-1.5 rounded-xl text-[10px] font-mono-tech text-slate-300">
-                    <div id="hud-coords" class="text-emerald-400">GPS : RECHERCHE SIGNAL...</div>
-                    <div id="hud-distance" class="text-slate-400 mt-0.5">OBJECTIF DU JOUR</div>
+                    <div id="hud-coords" class="text-emerald-400">SECTEUR : MAISON • <span id="live-clock">--:--</span></div>
+                    <div id="hud-distance" class="text-slate-400 mt-0.5">PRÊT POUR LA MISSION</div>
                 </div>
-                <button onclick="useRealGPS()" class="pointer-events-auto bg-slate-950/90 border border-slate-700 p-2.5 rounded-xl text-xs">
+                <button type="button" onclick="useRealGPS()" class="pointer-events-auto bg-slate-950/90 border border-slate-700 p-2 rounded-xl text-xs">
                     🎯
                 </button>
             </div>
+
+            <!-- Petite icône / pastille confirmant quand la mission est bien effectuée -->
+            <div id="mission-done-pill" class="hidden absolute bottom-2.5 left-1/2 -translate-x-1/2 z-20 bg-emerald-500/20 border border-emerald-400 text-emerald-300 px-3 py-1 rounded-full text-[11px] font-mono-tech font-bold flex items-center gap-1.5 shadow-lg">
+                <span>✅</span>
+                <span>MISSION EFFECTUÉE !</span>
+            </div>
         </div>
 
-        <!-- Panneau inférieur : compte à rebours, briefing et podomètre -->
-        <section class="z-20 bg-slate-900 border-t border-slate-800 p-4 space-y-3">
+        <!-- Panneau mission, horaire cible, preuve caméra/vidéo et compte à rebours -->
+        <section class="z-20 bg-slate-900 border-t border-slate-800 p-4 space-y-2.5">
             
+            <!-- Barre compte à rebours & badge d'état avec petite icône OK -->
             <div id="timer-box" class="bg-slate-950 border border-slate-800 rounded-2xl p-3 flex items-center justify-between">
                 <div>
                     <span class="text-[10px] font-mono-tech uppercase tracking-widest text-slate-400 block">Autodestruction dans</span>
                     <span id="countdown" class="font-mono-tech text-2xl font-extrabold text-emerald-400 tracking-wider">00:10:00</span>
                 </div>
-                <span id="mission-badge" class="text-[10px] font-bold uppercase px-2.5 py-1 rounded-md bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
-                    Mission Active
-                </span>
+                <div class="flex flex-col items-end gap-1">
+                    <span id="mission-badge" class="text-[10px] font-bold uppercase px-2.5 py-1 rounded-md bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 flex items-center gap-1">
+                        ⏳ En cours
+                    </span>
+                    <span id="mission-schedule-badge" class="text-[10px] font-mono-tech text-amber-300">
+                        🕒 Créneau : maintenant
+                    </span>
+                </div>
             </div>
 
+            <!-- Carte de la mission maison -->
             <div class="bg-slate-800/60 border border-slate-700/60 rounded-2xl p-3.5">
                 <div class="flex justify-between items-center mb-1">
-                    <span class="text-[10px] font-mono-tech text-cyan-400 uppercase font-bold">📩 BRIEFING DU JOUR</span>
-                    <span class="text-xs font-mono-tech text-emerald-400 font-bold">+150 XP</span>
+                    <span id="mission-tag" class="text-[10px] font-mono-tech text-cyan-400 uppercase font-bold">🏠 MISSION MAISON</span>
+                    <span id="mission-xp" class="text-xs font-mono-tech text-emerald-400 font-bold">+180 XP</span>
                 </div>
-                <h2 id="mission-title" class="font-extrabold text-white text-base leading-snug">
-                    Aujourd'hui, vous allez devoir marcher 45 pas.
+                <h2 id="mission-title" class="font-extrabold text-white text-sm sm:text-base leading-snug">
+                    Chargement de la mission...
                 </h2>
                 <p id="mission-sub" class="text-xs text-slate-300 mt-1">
-                    Marchez avec votre téléphone avant la fin du compte à rebours pour valider votre mission.
+                    Utilisez la caméra pour prouver votre action à la maison.
                 </p>
 
-                <!-- Barre de progression des pas -->
-                <div class="mt-3 bg-slate-950 border border-slate-800 rounded-xl p-2.5">
+                <!-- Jauge de pas (pour les missions de déplacement intérieur) -->
+                <div id="step-box" class="hidden mt-3 bg-slate-950 border border-slate-800 rounded-xl p-2.5">
                     <div class="flex justify-between items-center text-xs font-mono-tech mb-1.5">
-                        <span class="text-slate-400">PROGRESSION :</span>
-                        <span id="step-counter" class="text-emerald-400 font-extrabold text-sm">0 / 45 PAS</span>
+                        <span id="step-label" class="text-slate-400">PROGRESSION PAS :</span>
+                        <span id="step-counter" class="text-emerald-400 font-extrabold text-sm">0 / 40 PAS</span>
                     </div>
                     <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden">
                         <div id="step-progress" class="h-full bg-gradient-to-r from-emerald-500 to-cyan-400 transition-all duration-200" style="width: 0%"></div>
                     </div>
                 </div>
+
+                <!-- Zone preuve Caméra Photo / Vidéo (frigo, fruit, ampoule, etc.) -->
+                <div id="camera-proof-box" class="mt-3 bg-slate-950 border border-cyan-500/30 rounded-xl p-2.5 space-y-2">
+                    <div class="flex items-center justify-between text-[11px] font-mono-tech">
+                        <span id="camera-label" class="text-cyan-400 font-bold">🎥 PREUVE CAMÉRA REQUISE</span>
+                        <span id="camera-status" class="text-slate-400 flex items-center gap-1">⏳ En attente</span>
+                    </div>
+
+                    <!-- Entrées natives caméra mobile (photo et vidéo) -->
+                    <input id="photo-capture-input" type="file" accept="image/*" capture="environment" class="hidden" onchange="handleMediaProof(event, 'photo')">
+                    <input id="video-capture-input" type="file" accept="video/*" capture="environment" class="hidden" onchange="handleMediaProof(event, 'video')">
+
+                    <div class="grid grid-cols-2 gap-2">
+                        <button id="btn-take-photo" type="button" onclick="openCamera('photo')" class="py-2 px-2.5 rounded-lg bg-cyan-500/15 border border-cyan-500/40 text-cyan-300 font-mono-tech text-[11px] font-bold transition">
+                            📸 Photo preuve
+                        </button>
+                        <button id="btn-take-video" type="button" onclick="openCamera('video')" class="py-2 px-2.5 rounded-lg bg-indigo-500/15 border border-indigo-500/40 text-indigo-300 font-mono-tech text-[11px] font-bold transition">
+                            🎥 Vidéo preuve
+                        </button>
+                    </div>
+
+                    <!-- Aperçu miniature du fichier capturé -->
+                    <div id="proof-preview-wrap" class="hidden pt-1 flex items-center justify-between bg-slate-900/90 border border-emerald-500/30 rounded-lg px-2.5 py-1.5">
+                        <div class="flex items-center gap-2 text-[11px] text-emerald-300 font-mono-tech truncate">
+                            <span>✅</span>
+                            <span id="proof-filename" class="truncate">Preuve capturée</span>
+                        </div>
+                        <span class="text-[10px] font-mono-tech text-emerald-400 font-bold">OK</span>
+                    </div>
+                </div>
             </div>
 
-            <button id="btn-validate" onclick="validateMission()" disabled class="w-full py-3.5 px-4 rounded-xl bg-slate-800/40 border border-slate-700 text-slate-500 font-bold text-xs flex items-center justify-center gap-2 transition cursor-not-allowed">
-                🔒 Marchez 45 pas pour valider
+            <!-- Bouton de validation de la mission -->
+            <button id="btn-validate" type="button" onclick="validateMission()" disabled class="w-full py-3.5 px-4 rounded-xl bg-slate-800/40 border border-slate-700 text-slate-500 font-bold text-xs flex items-center justify-center gap-2 transition cursor-not-allowed">
+                🔒 Capturez une photo ou vidéo pour valider
             </button>
         </section>
 
-        <!-- Écran d'autodestruction -->
+        <!-- PANNEAU PARAMÈTRES DES NOTIFICATIONS, VIBREUR & SON -->
+        <div id="notif-modal" class="hidden absolute inset-0 z-50 bg-slate-950/95 backdrop-blur-md flex flex-col justify-between p-5">
+            <div class="space-y-4">
+                <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                    <div class="flex items-center gap-2">
+                        <span class="text-lg">🔔</span>
+                        <h3 class="font-mono-tech font-extrabold text-sm tracking-wider text-white uppercase">Paramètres Alertes</h3>
+                    </div>
+                    <button type="button" onclick="toggleNotifModal(false)" class="px-3 py-1 rounded-lg bg-slate-800 text-slate-300 text-xs font-mono-tech">
+                        ✕ Fermer
+                    </button>
+                </div>
+
+                <!-- Activation Notifications Push / Système -->
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 flex items-center justify-between">
+                    <div>
+                        <div class="text-xs font-bold text-white">📲 Notifications sur l'écran</div>
+                        <div class="text-[11px] text-slate-400 mt-0.5">Alerte quand une nouvelle mission arrive</div>
+                    </div>
+                    <button id="toggle-push" type="button" onclick="toggleSetting('push')" class="px-3 py-1.5 rounded-xl text-xs font-mono-tech font-bold bg-slate-800 text-slate-300 border border-slate-700">
+                        OFF
+                    </button>
+                </div>
+
+                <!-- Activation Vibreur -->
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 flex items-center justify-between">
+                    <div>
+                        <div class="text-xs font-bold text-white">📳 Vibreur mobile</div>
+                        <div class="text-[11px] text-slate-400 mt-0.5">Vibre à l'arrivée et à la réussite d'une mission</div>
+                    </div>
+                    <button id="toggle-vibrate" type="button" onclick="toggleSetting('vibrate')" class="px-3 py-1.5 rounded-xl text-xs font-mono-tech font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/40">
+                        ON
+                    </button>
+                </div>
+
+                <!-- Activation Effets Sonores -->
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 flex items-center justify-between">
+                    <div>
+                        <div class="text-xs font-bold text-white">🔊 Bips sonores</div>
+                        <div class="text-[11px] text-slate-400 mt-0.5">Signal sonore mission reçue & mission réussie</div>
+                    </div>
+                    <button id="toggle-sound" type="button" onclick="toggleSetting('sound')" class="px-3 py-1.5 rounded-xl text-xs font-mono-tech font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/40">
+                        ON
+                    </button>
+                </div>
+
+                <!-- Alerte automatique mission réussie -->
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 flex items-center justify-between">
+                    <div>
+                        <div class="text-xs font-bold text-white">✅ Notification mission réussie</div>
+                        <div class="text-[11px] text-slate-400 mt-0.5">Confirme chaque validation avant la suivante</div>
+                    </div>
+                    <button id="toggle-success-alert" type="button" onclick="toggleSetting('successAlert')" class="px-3 py-1.5 rounded-xl text-xs font-mono-tech font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/40">
+                        ON
+                    </button>
+                </div>
+
+                <!-- Bouton de test immédiat -->
+                <button type="button" onclick="testNotificationAndVibration()" class="w-full py-3 rounded-xl bg-cyan-500/20 border border-cyan-500/40 text-cyan-300 font-mono-tech text-xs font-bold">
+                    🧪 Tester la notification + vibreur maintenant
+                </button>
+            </div>
+
+            <button type="button" onclick="toggleNotifModal(false)" class="w-full py-3.5 rounded-xl bg-emerald-400 text-slate-950 font-extrabold text-sm">
+                Enregistrer et revenir à la mission
+            </button>
+        </div>
+
+        <!-- ÉCRAN D'AUTODESTRUCTION -->
         <div id="self-destruct-screen" class="hidden absolute inset-0 z-50 bg-red-950/95 backdrop-blur-md flex flex-col items-center justify-center p-6 text-center destruct-active">
             <span class="text-5xl mb-4">💥</span>
             <span class="font-mono-tech text-xs tracking-[0.25em] text-red-400 uppercase mb-2">Temps Écoulé</span>
             <h2 class="font-mono-tech text-3xl font-black text-white tracking-wider mb-3">MISSION AUTODÉTRUITE</h2>
             <p class="text-sm text-red-200 mb-6 leading-relaxed">
-                Vous n'avez pas accompli votre objectif à temps. Le dossier de mission a été détruit.
+                Tu n'as pas validé l'action à temps. Une nouvelle mission maison est prête.
             </p>
-            <button onclick="generateDailyMission()" class="w-full py-3.5 rounded-xl bg-white text-red-950 font-extrabold text-sm">
-                🔄 Demander une nouvelle mission
+            <button type="button" onclick="generateNextMission(false)" class="w-full py-3.5 rounded-xl bg-white text-red-950 font-extrabold text-sm">
+                🔄 Recevoir une nouvelle mission
             </button>
         </div>
 
-        <!-- Écran de succès -->
+        <!-- ÉCRAN DE SUCCÈS AVEC ENCHAÎNEMENT AUTOMATIQUE -->
         <div id="success-screen" class="hidden absolute inset-0 z-50 bg-emerald-950/95 backdrop-blur-md flex flex-col items-center justify-center p-6 text-center">
-            <span class="text-5xl mb-4">🏆</span>
-            <span class="font-mono-tech text-xs tracking-[0.25em] text-emerald-400 uppercase mb-2">Objectif Validé</span>
-            <h2 class="font-mono-tech text-3xl font-black text-white tracking-wider mb-2">MISSION ACCOMPLIE</h2>
-            <p class="text-sm text-emerald-200 mb-6">
-                Bravo Agent ! Votre mission du jour est terminée.
+            <div class="w-20 h-20 rounded-full bg-emerald-500/20 border-2 border-emerald-400 flex items-center justify-center mb-4">
+                <span class="text-4xl">✅</span>
+            </div>
+            <span class="font-mono-tech text-xs tracking-[0.25em] text-emerald-400 uppercase mb-2">Mission Effectuée • OK</span>
+            <h2 class="font-mono-tech text-3xl font-black text-white tracking-wider mb-2">MISSION RÉUSSIE !</h2>
+            <p class="text-sm text-emerald-200 mb-2">
+                Preuve validée ! La prochaine mission démarre automatiquement...
             </p>
-            <button onclick="generateDailyMission()" class="w-full py-3.5 rounded-xl bg-emerald-400 text-slate-950 font-extrabold text-sm">
-                ➡️ Nouvelle Mission Bonus
+            <p id="auto-next-label" class="font-mono-tech text-xs text-emerald-300 mb-6">
+                Nouvelle mission dans 2s
+            </p>
+            <button type="button" onclick="generateNextMission(true)" class="w-full py-3.5 rounded-xl bg-emerald-400 text-slate-950 font-extrabold text-sm">
+                ➡️ Passer tout de suite à la suivante
             </button>
         </div>
 
-        <!-- Notification -->
+        <!-- Notification interne flottante -->
         <div id="toast" class="hidden absolute top-24 left-1/2 -translate-x-1/2 z-40 bg-slate-900 border border-emerald-500/50 text-white text-xs font-mono-tech px-4 py-2 rounded-full shadow-2xl whitespace-nowrap">
             Notification
         </div>
     </div>
 
     <script>
-        // Catalogue des missions quotidiennes
-        const MISSIONS_POOL = [
-            { steps: 45, minutes: 10, text: "Aujourd'hui, vous allez devoir marcher 45 pas." },
-            { steps: 60, minutes: 12, text: "Aujourd'hui, vous allez devoir marcher 60 pas." },
-            { steps: 30, minutes: 8,  text: "Mission éclair : vous allez devoir marcher 30 pas." },
-            { steps: 80, minutes: 15, text: "Patrouille : vous allez devoir marcher 80 pas." }
+        // Préférences de notifications, vibreur et son (sauvegardées localement)
+        const alertSettings = {
+            push: false,
+            vibrate: true,
+            sound: true,
+            successAlert: true
+        };
+
+        // Catalogue de missions faisables à la maison avec horaire dynamique et preuve caméra/vidéo
+        const HOME_MISSIONS = [
+            {
+                type: "media",
+                preferredCapture: "video",
+                tag: "🧊 OPÉRATION FRIGO",
+                xp: "+220 XP",
+                minutes: 8,
+                buildTitle: (h) => `À ${h}, ouvre le frigo et sors un aliment en filmant la scène.`,
+                sub: "Ouvre la porte du réfrigérateur et filme avec la caméra la sortie d'un produit."
+            },
+            {
+                type: "media",
+                preferredCapture: "photo",
+                tag: "🍎 MISSION FRUIT",
+                xp: "+180 XP",
+                minutes: 7,
+                buildTitle: (h) => `Il est ${h} : prends en photo un fruit chez toi.`,
+                sub: "Pomme, banane, orange ou tout fruit disponible dans la cuisine : capture-le en photo."
+            },
+            {
+                type: "media",
+                preferredCapture: "photo",
+                tag: "💡 LUMIÈRE & AMPOULE",
+                xp: "+190 XP",
+                minutes: 6,
+                buildTitle: (h) => `À ${h}, allume une lampe et montre la lumière d'une ampoule.`,
+                sub: "Prends une photo ou une courte vidéo de l'ampoule allumée dans la pièce."
+            },
+            {
+                type: "media",
+                preferredCapture: "video",
+                tag: "🚰 SOURCE D'EAU",
+                xp: "+200 XP",
+                minutes: 7,
+                buildTitle: (h) => `Mission ${h} : remplis un verre d'eau et filme l'action.`,
+                sub: "Utilise la caméra vidéo pour montrer le verre rempli d'eau à la maison."
+            },
+            {
+                type: "media",
+                preferredCapture: "photo",
+                tag: "🚪 CONTRÔLE PORTE",
+                xp: "+170 XP",
+                minutes: 6,
+                buildTitle: (h) => `À ${h}, touche la poignée d'une porte chez toi et prends une photo.`,
+                sub: "Pose la main sur une poignée de porte intérieure et valide par photo."
+            },
+            {
+                type: "media",
+                preferredCapture: "photo",
+                tag: "🪟 VUE FENÊTRE",
+                xp: "+175 XP",
+                minutes: 7,
+                buildTitle: (h) => `Il est ${h} : prends en photo la lumière par la fenêtre.`,
+                sub: "Approche-toi d'une fenêtre de la maison et capture la vue ou la lumière."
+            },
+            {
+                type: "media",
+                preferredCapture: "video",
+                tag: "🥄 USTENSILE CUISINE",
+                xp: "+195 XP",
+                minutes: 8,
+                buildTitle: (h) => `À ${h}, prends une cuillère ou une tasse dans un placard en vidéo.`,
+                sub: "Filme l'ouverture du placard et la prise de l'objet dans la cuisine."
+            },
+            {
+                type: "steps",
+                tag: "👟 PATROUILLE SALON",
+                xp: "+160 XP",
+                steps: 35,
+                minutes: 7,
+                buildTitle: (h) => `À ${h}, marche 35 pas dans ton salon ou ton couloir.`,
+                sub: "Garde ton téléphone en main et fais 35 pas à l'intérieur de la maison."
+            }
         ];
 
         let currentMode = 'solo';
-        let targetSteps = 45;
+        let lastMissionIndex = -1;
+        let currentMission = null;
+        let mediaCaptured = false;
+        let targetSteps = 35;
         let currentSteps = 0;
-        let timeLeft = 600;
+        let timeLeft = 480;
         let timerInterval = null;
+        let autoNextTimeout = null;
         let isDestroyed = false;
         let isCompleted = false;
         let lastStepTime = 0;
         let agentOffset = { x: 150, y: 150 };
-        let soundEnabled = false;
+        let completedMissionsCount = 0;
         let audioCtx = null;
 
-        // Initialise ou génère une nouvelle mission
-        function generateDailyMission(isFirstLoad = false) {
+        // Formate l'heure actuelle (ex: 01h10 ou 14h05)
+        function getFormattedCurrentHour(offsetMinutes = 0) {
+            const now = new Date(Date.now() + offsetMinutes * 60000);
+            const hh = String(now.getHours()).padStart(2, '0');
+            const mm = String(now.getMinutes()).padStart(2, '0');
+            return `${hh}h${mm}`;
+        }
+
+        // Met à jour l'horloge en direct dans l'interface
+        function updateLiveClock() {
+            const el = document.getElementById('live-clock');
+            if (el) el.innerText = getFormattedCurrentHour(0);
+        }
+
+        // Charge les préférences sauvegardées
+        function loadSavedSettings() {
             try {
-                const chosen = isFirstLoad ? MISSIONS_POOL[0] : MISSIONS_POOL[Math.floor(Math.random() * MISSIONS_POOL.length)];
-                targetSteps = chosen.steps;
+                const raw = localStorage.getItem('mission_alert_settings_v1');
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    Object.assign(alertSettings, parsed);
+                }
+            } catch (e) {
+                console.warn("Préférences locales indisponibles", e);
+            }
+            refreshSettingsUI();
+        }
+
+        function saveSettings() {
+            try {
+                localStorage.setItem('mission_alert_settings_v1', JSON.stringify(alertSettings));
+            } catch (e) {
+                console.warn("Sauvegarde locale impossible", e);
+            }
+        }
+
+        // Ouvre ou ferme le panneau des paramètres de notifications
+        function toggleNotifModal(show) {
+            const modal = document.getElementById('notif-modal');
+            if (show) {
+                refreshSettingsUI();
+                modal.classList.remove('hidden');
+            } else {
+                modal.classList.add('hidden');
+            }
+        }
+
+        // Active ou désactive chaque option (notifications push, vibreur, son, alerte succès)
+        async function toggleSetting(key) {
+            if (key === 'push') {
+                if (!alertSettings.push) {
+                    if ('Notification' in window) {
+                        const perm = await Notification.requestPermission();
+                        if (perm === 'granted') {
+                            alertSettings.push = true;
+                            showToast("🔔 Notifications activées !");
+                        } else {
+                            alertSettings.push = false;
+                            showToast("⚠️ Autorise les notifications dans Chrome.");
+                        }
+                    } else {
+                        showToast("⚠️ Notifications système non supportées ici.");
+                    }
+                } else {
+                    alertSettings.push = false;
+                    showToast("🔕 Notifications système désactivées");
+                }
+            } else {
+                alertSettings[key] = !alertSettings[key];
+                if (key === 'vibrate' && alertSettings.vibrate) {
+                    triggerVibration([120, 60, 120]);
+                }
+                if (key === 'sound' && alertSettings.sound) {
+                    playBeep(740, 0.12);
+                }
+            }
+            saveSettings();
+            refreshSettingsUI();
+        }
+
+        // Met à jour l'affichage des boutons ON/OFF dans les paramètres
+        function refreshSettingsUI() {
+            const setBtn = (id, active) => {
+                const btn = document.getElementById(id);
+                if (!btn) return;
+                btn.innerText = active ? "ON" : "OFF";
+                btn.className = active
+                    ? "px-3 py-1.5 rounded-xl text-xs font-mono-tech font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/40"
+                    : "px-3 py-1.5 rounded-xl text-xs font-mono-tech font-bold bg-slate-800 text-slate-400 border border-slate-700";
+            };
+            setBtn('toggle-push', alertSettings.push);
+            setBtn('toggle-vibrate', alertSettings.vibrate);
+            setBtn('toggle-sound', alertSettings.sound);
+            setBtn('toggle-success-alert', alertSettings.successAlert);
+
+            const headerState = document.getElementById('notif-header-state');
+            if (headerState) {
+                headerState.innerText = (alertSettings.vibrate || alertSettings.push) ? "ON" : "OFF";
+            }
+        }
+
+        // Déclenche le vibreur du téléphone si activé
+        function triggerVibration(pattern = [200, 100, 200]) {
+            if (!alertSettings.vibrate) return;
+            if ('vibrate' in navigator) {
+                navigator.vibrate(pattern);
+            }
+        }
+
+        // Envoie une notification système (si activée) + toast interne
+        function sendMissionAlert(title, body, vibPattern = [180, 80, 180]) {
+            triggerVibration(vibPattern);
+            showToast(`${title} • ${body}`);
+
+            if (alertSettings.push && 'Notification' in window && Notification.permission === 'granted') {
+                try {
+                    new Notification(title, {
+                        body: body,
+                        tag: 'mission-ops-alert'
+                    });
+                } catch (err) {
+                    console.warn("Notification navigateur ignorée :", err);
+                }
+            }
+        }
+
+        // Bouton de test dans les paramètres
+        function testNotificationAndVibration() {
+            playBeep(880, 0.15);
+            sendMissionAlert("📩 MISSION TEST", "Vibreur et notification fonctionnent !", [250, 100, 250]);
+        }
+
+        // Génère la mission suivante (enchaînement infini)
+        function generateNextMission(fromPreviousSuccess = false) {
+            try {
+                clearTimeout(autoNextTimeout);
+                autoNextTimeout = null;
+
+                if (fromPreviousSuccess) {
+                    completedMissionsCount++;
+                    document.getElementById('completed-counter').innerText = completedMissionsCount;
+                }
+
+                // Choix d'une nouvelle mission différente de la précédente
+                let idx = Math.floor(Math.random() * HOME_MISSIONS.length);
+                if (HOME_MISSIONS.length > 1 && idx === lastMissionIndex) {
+                    idx = (idx + 1) % HOME_MISSIONS.length;
+                }
+                lastMissionIndex = idx;
+
+                const tpl = HOME_MISSIONS[idx];
+                currentMission = tpl;
+                mediaCaptured = false;
                 currentSteps = 0;
-                timeLeft = chosen.minutes * 60;
+                targetSteps = tpl.steps || 35;
+                timeLeft = tpl.minutes * 60;
                 isDestroyed = false;
                 isCompleted = false;
                 agentOffset = { x: 150, y: 150 };
 
-                document.getElementById('mission-title').innerText = chosen.text;
-                document.getElementById('agent-dot').setAttribute('transform', 'translate(150, 150)');
+                const targetHourText = getFormattedCurrentHour(0);
+                const missionTitleText = tpl.buildTitle(targetHourText);
+
+                document.getElementById('mission-tag').innerText = tpl.tag;
+                document.getElementById('mission-xp').innerText = tpl.xp;
+                document.getElementById('mission-title').innerText = missionTitleText;
+                document.getElementById('mission-sub').innerText = tpl.sub;
+                document.getElementById('mission-schedule-badge').innerText = `🕒 Horaire : ${targetHourText}`;
+
+                // Réinitialisation des badges d'état
+                const badge = document.getElementById('mission-badge');
+                badge.className = "text-[10px] font-bold uppercase px-2.5 py-1 rounded-md bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 flex items-center gap-1";
+                badge.innerHTML = "⏳ En cours";
+
+                document.getElementById('mission-done-pill').classList.add('hidden');
                 document.getElementById('self-destruct-screen').classList.add('hidden');
                 document.getElementById('success-screen').classList.add('hidden');
+                document.getElementById('agent-dot').setAttribute('transform', 'translate(150, 150)');
 
-                updateStepsUI();
+                // Réinitialisation des champs caméra
+                document.getElementById('photo-capture-input').value = '';
+                document.getElementById('video-capture-input').value = '';
+                document.getElementById('proof-preview-wrap').classList.add('hidden');
+                document.getElementById('camera-status').innerHTML = "⏳ En attente";
+                document.getElementById('camera-status').className = "text-slate-400 flex items-center gap-1";
+
+                const stepBox = document.getElementById('step-box');
+                const camBox = document.getElementById('camera-proof-box');
+
+                if (tpl.type === 'steps') {
+                    stepBox.classList.remove('hidden');
+                    camBox.classList.add('hidden');
+                    updateStepsUI();
+                } else {
+                    stepBox.classList.add('hidden');
+                    camBox.classList.remove('hidden');
+                    document.getElementById('camera-label').innerText =
+                        tpl.preferredCapture === 'video'
+                            ? "🎥 PREUVE VIDÉO (OU PHOTO)"
+                            : "📸 PREUVE PHOTO (OU VIDÉO)";
+                    syncValidateButton();
+                }
+
                 updateTimerDisplay();
                 startTimer();
+
+                // Notification d'arrivée de la nouvelle mission
+                playBeep(660, 0.12);
+                sendMissionAlert("📩 NOUVELLE MISSION", missionTitleText, [160, 70, 160]);
             } catch (err) {
-                console.error("Erreur generateDailyMission :", err);
+                console.error("Erreur generateNextMission :", err);
             }
         }
 
-        // Met à jour la jauge de pas et le bouton de validation
+        // Ouvre l'appareil photo ou la caméra vidéo du téléphone
+        function openCamera(mode) {
+            if (isDestroyed || isCompleted) return;
+            if (mode === 'video') {
+                document.getElementById('video-capture-input').click();
+            } else {
+                document.getElementById('photo-capture-input').click();
+            }
+        }
+
+        // Traite la photo ou la vidéo capturée comme preuve de la mission
+        function handleMediaProof(event, kind) {
+            const file = event.target && event.target.files && event.target.files[0];
+            if (!file) return;
+
+            mediaCaptured = true;
+            const kindLabel = kind === 'video' ? "Vidéo capturée" : "Photo capturée";
+
+            document.getElementById('camera-status').innerHTML = "✅ Preuve OK";
+            document.getElementById('camera-status').className = "text-emerald-400 font-bold flex items-center gap-1";
+            document.getElementById('proof-filename').innerText = `${kindLabel} (${file.name})`;
+            document.getElementById('proof-preview-wrap').classList.remove('hidden');
+
+            // Affiche la petite icône confirmant que l'action de mission est effectuée
+            document.getElementById('mission-done-pill').classList.remove('hidden');
+
+            playBeep(820, 0.12);
+            triggerVibration([120, 50, 120]);
+            showToast(`✅ ${kindLabel} ! Appuie sur Valider.`);
+            syncValidateButton();
+        }
+
+        // Met à jour le bouton principal de validation
+        function syncValidateButton() {
+            const btn = document.getElementById('btn-validate');
+            const isReady = currentMission && currentMission.type === 'steps'
+                ? (currentSteps >= targetSteps)
+                : mediaCaptured;
+
+            if (isReady) {
+                btn.disabled = false;
+                btn.className = "w-full py-3.5 px-4 rounded-xl bg-emerald-500 text-slate-950 font-extrabold text-xs flex items-center justify-center gap-2 shadow-[0_0_20px_rgba(16,185,129,0.5)] animate-pulse";
+                btn.innerHTML = "✅ MISSION EFFECTUÉE • VALIDER";
+            } else {
+                btn.disabled = true;
+                btn.className = "w-full py-3.5 px-4 rounded-xl bg-slate-800/40 border border-slate-700 text-slate-500 font-bold text-xs flex items-center justify-center gap-2 cursor-not-allowed";
+                if (currentMission && currentMission.type === 'steps') {
+                    const rem = Math.max(0, targetSteps - currentSteps);
+                    btn.innerHTML = `🔒 Encore ${rem} pas pour valider`;
+                } else {
+                    btn.innerHTML = "🔒 Prends une photo ou vidéo pour valider";
+                }
+            }
+        }
+
+        // Met à jour la progression des pas pour les missions de marche intérieure
         function updateStepsUI() {
             const pct = Math.min(100, (currentSteps / targetSteps) * 100);
             const remaining = Math.max(0, targetSteps - currentSteps);
-
             document.getElementById('step-counter').innerText = `${currentSteps} / ${targetSteps} PAS`;
             document.getElementById('step-progress').style.width = `${pct}%`;
             document.getElementById('hud-distance').innerText = remaining > 0 ? `RESTE : ${remaining} PAS` : `OBJECTIF ATTEINT !`;
 
-            const btn = document.getElementById('btn-validate');
             if (currentSteps >= targetSteps) {
-                btn.disabled = false;
-                btn.className = "w-full py-3.5 px-4 rounded-xl bg-emerald-500 text-slate-950 font-extrabold text-xs flex items-center justify-center gap-2 shadow-[0_0_20px_rgba(16,185,129,0.5)] animate-pulse";
-                btn.innerHTML = "✅ VALIDER MA MISSION";
-                playBeep(880, 0.15);
-            } else {
-                btn.disabled = true;
-                btn.className = "w-full py-3.5 px-4 rounded-xl bg-slate-800/40 border border-slate-700 text-slate-500 font-bold text-xs flex items-center justify-center gap-2 cursor-not-allowed";
-                btn.innerHTML = `🔒 Marchez ${remaining} pas pour valider`;
+                document.getElementById('mission-done-pill').classList.remove('hidden');
             }
+            syncValidateButton();
         }
 
-        // Détection des pas via l'accéléromètre du téléphone
+        // Podomètre via accéléromètre
         function startPedometer() {
             if (!('DeviceMotionEvent' in window)) return;
             window.addEventListener('devicemotion', (event) => {
-                if (isDestroyed || isCompleted || currentSteps >= targetSteps) return;
+                if (isDestroyed || isCompleted || !currentMission || currentMission.type !== 'steps') return;
+                if (currentSteps >= targetSteps) return;
+
                 const acc = event.accelerationIncludingGravity;
                 if (!acc || acc.x === null) return;
 
@@ -294,22 +731,22 @@
             });
         }
 
-        // Récupération de la position GPS
+        // Calibrage GPS
         function useRealGPS() {
             if (!navigator.geolocation) return;
-            showToast("📡 Calibrage GPS...");
+            showToast("📡 Calibrage domicile...");
             navigator.geolocation.getCurrentPosition(
                 (pos) => {
-                    document.getElementById('hud-coords').innerText = `GPS : ${pos.coords.latitude.toFixed(4)}, ${pos.coords.longitude.toFixed(4)}`;
-                    showToast("✅ Position verrouillée !");
+                    document.getElementById('hud-coords').innerHTML = `MAISON (${pos.coords.latitude.toFixed(3)}, ${pos.coords.longitude.toFixed(3)}) • <span id="live-clock">${getFormattedCurrentHour(0)}</span>`;
+                    showToast("✅ Position maison verrouillée !");
                 },
                 () => {
-                    document.getElementById('hud-coords').innerText = "GPS : MODE RADAR LOCAL";
+                    showToast("🏠 Mode domicile actif");
                 }
             );
         }
 
-        // Changement Solo / Groupe
+        // Bascule Solo / Groupe
         function switchMode(mode) {
             currentMode = mode;
             const btnSolo = document.getElementById('mode-solo');
@@ -317,29 +754,33 @@
             const svgSquad = document.getElementById('svg-squad');
 
             if (mode === 'solo') {
-                btnSolo.className = "py-2 rounded-lg text-xs font-bold tracking-wider uppercase transition bg-emerald-500/20 text-emerald-400 border border-emerald-500/40";
-                btnGroupe.className = "py-2 rounded-lg text-xs font-bold tracking-wider uppercase transition text-slate-400";
+                btnSolo.className = "py-1.5 rounded-lg text-xs font-bold tracking-wider uppercase transition bg-emerald-500/20 text-emerald-400 border border-emerald-500/40";
+                btnGroupe.className = "py-1.5 rounded-lg text-xs font-bold tracking-wider uppercase transition text-slate-400";
                 svgSquad.classList.add('hidden');
                 showToast("🕵️ Mode Solo");
             } else {
-                btnGroupe.className = "py-2 rounded-lg text-xs font-bold tracking-wider uppercase transition bg-indigo-500/20 text-indigo-400 border border-indigo-500/40";
-                btnSolo.className = "py-2 rounded-lg text-xs font-bold tracking-wider uppercase transition text-slate-400";
+                btnGroupe.className = "py-1.5 rounded-lg text-xs font-bold tracking-wider uppercase transition bg-indigo-500/20 text-indigo-400 border border-indigo-500/40";
+                btnSolo.className = "py-1.5 rounded-lg text-xs font-bold tracking-wider uppercase transition text-slate-400";
                 svgSquad.classList.remove('hidden');
-                showToast("👥 Mode Groupe activé");
+                showToast("👥 Mode Groupe (3)");
             }
         }
 
-        // Compte à rebours et autodestruction
+        // Compte à rebours avant autodestruction
         function startTimer() {
             clearInterval(timerInterval);
             timerInterval = setInterval(() => {
                 if (isDestroyed || isCompleted) return;
                 timeLeft--;
                 updateTimerDisplay();
-                if (timeLeft <= 15 && timeLeft > 0) playBeep(650, 0.08);
+                if (timeLeft <= 15 && timeLeft > 0) {
+                    playBeep(650, 0.08);
+                    triggerVibration([80]);
+                }
                 if (timeLeft <= 0) {
                     isDestroyed = true;
                     clearInterval(timerInterval);
+                    triggerVibration([400, 120, 400]);
                     document.getElementById('self-destruct-screen').classList.remove('hidden');
                 }
             }, 1000);
@@ -355,53 +796,86 @@
                 : "font-mono-tech text-2xl font-extrabold text-emerald-400 tracking-wider";
         }
 
+        // Validation de la mission réussie + notification + enchaînement automatique sur la mission suivante
         function validateMission() {
-            if (currentSteps < targetSteps || isDestroyed) return;
+            const isReady = currentMission && currentMission.type === 'steps'
+                ? (currentSteps >= targetSteps)
+                : mediaCaptured;
+            if (!isReady || isDestroyed || isCompleted) return;
+
             isCompleted = true;
             clearInterval(timerInterval);
+
+            // Mise à jour visuelle immédiate du badge "Effectuée OK"
+            const badge = document.getElementById('mission-badge');
+            badge.className = "text-[10px] font-bold uppercase px-2.5 py-1 rounded-md bg-emerald-400 text-slate-950 flex items-center gap-1";
+            badge.innerHTML = "✅ Effectuée";
+
+            playBeep(980, 0.18);
+            if (alertSettings.successAlert) {
+                sendMissionAlert("✅ MISSION RÉUSSIE !", "Bien joué ! Nouvelle mission en approche...", [150, 70, 250]);
+            } else {
+                triggerVibration([150, 70, 250]);
+            }
+
             document.getElementById('success-screen').classList.remove('hidden');
+
+            // Passage automatique à la mission suivante après 2 secondes
+            let waitSec = 2;
+            const autoLabel = document.getElementById('auto-next-label');
+            autoLabel.innerText = `Nouvelle mission dans ${waitSec}s`;
+
+            clearTimeout(autoNextTimeout);
+            const stepNext = () => {
+                waitSec--;
+                if (waitSec > 0) {
+                    autoLabel.innerText = `Nouvelle mission dans ${waitSec}s`;
+                    autoNextTimeout = setTimeout(stepNext, 1000);
+                } else {
+                    generateNextMission(true);
+                }
+            };
+            autoNextTimeout = setTimeout(stepNext, 1000);
         }
 
-        function toggleSound() {
+        // Synthèse sonore légère
+        function playBeep(freq, duration) {
+            if (!alertSettings.sound) return;
             try {
-                soundEnabled = !soundEnabled;
-                const btn = document.getElementById('btn-sound');
-                if (soundEnabled) {
-                    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-                    if (audioCtx.state === 'suspended') audioCtx.resume();
-                    btn.innerText = "🔊 Son";
-                    playBeep(660, 0.08);
-                } else {
-                    btn.innerText = "🔇 Son";
+                if (!audioCtx) {
+                    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                    audioCtx = new AudioContextClass();
                 }
-            } catch (err) {
-                console.error("Erreur audio :", err);
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+                gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + duration);
+            } catch (e) {
+                console.warn("Audio non débloqué :", e);
             }
         }
 
-        function playBeep(freq, duration) {
-            if (!soundEnabled || !audioCtx) return;
-            const osc = audioCtx.createOscillator();
-            const gain = audioCtx.createGain();
-            osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-            gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
-            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
-            osc.connect(gain);
-            gain.connect(audioCtx.destination);
-            osc.start();
-            osc.stop(audioCtx.currentTime + duration);
-        }
-
+        // Toast notification interne
+        let toastTimer = null;
         function showToast(msg) {
             const toast = document.getElementById('toast');
             toast.innerText = msg;
             toast.classList.remove('hidden');
-            setTimeout(() => toast.classList.add('hidden'), 2200);
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => toast.classList.add('hidden'), 2600);
         }
 
-        // Démarre la mission du jour, le podomètre et le GPS au chargement
         window.onload = () => {
-            generateDailyMission(true);
+            loadSavedSettings();
+            updateLiveClock();
+            setInterval(updateLiveClock, 15000);
+            generateNextMission(false);
             startPedometer();
             useRealGPS();
         };
