@@ -12,12 +12,14 @@
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin="" defer></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
     <style>
-        body {
+        html, body {
             font-family: 'Inter', sans-serif;
             background-color: #060a12;
             color: #e2e8f0;
             margin: 0;
             padding: 0;
+            width: 100%;
+            max-width: 100vw;
             overflow-x: hidden;
             user-select: none;
             -webkit-tap-highlight-color: transparent;
@@ -61,20 +63,27 @@
             transform-origin: center;
         }
         #gps-bg-map .leaflet-tile-pane {
-            filter: invert(100%) hue-rotate(180deg) brightness(95%) contrast(108%) saturate(80%);
-            opacity: 0.48;
+            filter: invert(100%) hue-rotate(180deg) brightness(98%) contrast(112%) saturate(85%);
+            opacity: 0.62;
         }
         #gps-bg-map .leaflet-control-attribution {
             display: none;
+        }
+        @keyframes zombie-alert-pulse {
+            0%, 100% { box-shadow: inset 0 0 0 0 rgba(239, 68, 68, 0.0); }
+            50% { box-shadow: inset 0 0 36px 8px rgba(239, 68, 68, 0.45); }
+        }
+        .zombie-alarm-active {
+            animation: zombie-alert-pulse 0.8s ease-in-out infinite;
         }
     </style>
 </head>
 <body class="min-h-screen w-full flex items-center justify-center bg-[#060a12]">
 
-    <div id="app-frame" class="relative w-full max-w-md min-h-screen bg-slate-900 overflow-hidden flex flex-col justify-between">
+    <div id="app-frame" class="relative w-full max-w-md min-h-screen bg-slate-900 overflow-x-hidden flex flex-col justify-between">
         
-        <!-- En-tête principal -->
-        <header class="relative z-40 pointer-events-auto bg-slate-900/95 backdrop-blur-md border-b border-slate-800 px-3.5 pt-3 pb-2.5 space-y-2">
+        <!-- En-tête principal fixé en haut pour garder Maison / Extérieur / DEX toujours visibles -->
+        <header class="sticky top-0 z-40 pointer-events-auto bg-slate-900/95 backdrop-blur-md border-b border-slate-800 px-3 pt-2.5 pb-2 space-y-1.5">
             <div class="flex items-center justify-between gap-2">
                 <div class="flex items-center gap-2 shrink-0">
                     <span class="w-3 h-3 rounded-full bg-emerald-400 animate-pulse"></span>
@@ -102,8 +111,8 @@
                     <button id="player-level-badge" data-action="level-info" type="button" class="shrink-0 px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 font-bold active:scale-95 transition cursor-pointer touch-manipulation">
                         NIV. 1
                     </button>
-                    <span id="bonus-status-label" class="text-amber-300 truncate">
-                        ⚡ Bonus : +0 pts • x1.0
+                    <span id="daily-points-label" class="text-amber-300 truncate font-bold">
+                        🔥 Jour : +<span id="daily-points-counter">0</span> pts
                     </span>
                 </div>
                 <button id="daily-steps-summary-btn" data-action="steps-recap" type="button" class="text-cyan-300 shrink-0 text-right underline decoration-cyan-500/40 cursor-pointer touch-manipulation">
@@ -111,15 +120,31 @@
                 </button>
             </div>
 
+            <!-- Panneau Défense du Domicile (visible en mode Maison) -->
+            <div id="home-defense-bar" class="bg-rose-950/40 border border-rose-500/35 rounded-xl px-2.5 py-1.5 flex items-center justify-between gap-2 text-[10px] font-mono-tech">
+                <div class="min-w-0">
+                    <div id="zombie-status-title" class="text-rose-300 font-bold truncate">🧟 ZOMBIES : Scan du périmètre...</div>
+                    <div id="home-shield-status" class="text-slate-300 truncate">🛡️ Protection nuit : OFF (100 pts/jour)</div>
+                </div>
+                <div class="flex items-center gap-1 shrink-0">
+                    <button id="btn-test-zombie-alarm" data-action="test-zombie-alarm" type="button" class="px-2 py-1 rounded-lg bg-slate-800 border border-slate-700 text-rose-300 font-bold cursor-pointer touch-manipulation" title="Simuler alerte 1 km">
+                        🚨
+                    </button>
+                    <button id="btn-activate-shield" data-action="toggle-home-shield" type="button" class="px-2 py-1 rounded-lg bg-cyan-500/20 border border-cyan-400/50 text-cyan-200 font-bold cursor-pointer touch-manipulation">
+                        🛡️ Activer
+                    </button>
+                </div>
+            </div>
+
             <!-- Sélecteur principal : Maison / Extérieur / DEX -->
             <div class="grid grid-cols-3 gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800">
-                <button id="zone-maison" data-action="zone-maison" type="button" class="py-1.5 rounded-lg text-[11px] font-bold tracking-wider uppercase transition bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 cursor-pointer touch-manipulation">
+                <button id="zone-maison" data-action="zone-maison" type="button" class="py-1.5 rounded-lg text-[10.5px] font-bold tracking-wide uppercase transition bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 cursor-pointer touch-manipulation">
                     🏠 Maison
                 </button>
-                <button id="zone-exterieur" data-action="zone-exterieur" type="button" class="py-1.5 rounded-lg text-[11px] font-bold tracking-wider uppercase transition text-slate-400 cursor-pointer touch-manipulation">
+                <button id="zone-exterieur" data-action="zone-exterieur" type="button" class="py-1.5 rounded-lg text-[10.5px] font-bold tracking-wide uppercase transition text-slate-400 cursor-pointer touch-manipulation">
                     🌳 Extérieur ∞
                 </button>
-                <button id="zone-dex" data-action="zone-dex" type="button" class="py-1.5 rounded-lg text-[11px] font-bold tracking-wider uppercase transition text-slate-400 cursor-pointer touch-manipulation">
+                <button id="zone-dex" data-action="zone-dex" type="button" class="py-1.5 rounded-lg text-[10.5px] font-bold tracking-wide uppercase transition text-slate-400 cursor-pointer touch-manipulation">
                     💪 DEX
                 </button>
             </div>
@@ -152,13 +177,20 @@
         </header>
 
         <!-- Zone Radar + Carte GPS en transparence -->
-        <div class="relative flex-1 w-full bg-[#050911] overflow-hidden flex items-center justify-center min-h-[275px]">
-            <div id="gps-bg-map" class="absolute inset-0 z-0 pointer-events-none"></div>
-            <div class="absolute inset-0 z-[1] pointer-events-none bg-gradient-to-b from-[#050911]/50 via-transparent to-[#050911]/65"></div>
+        <div id="radar-container" class="relative flex-1 w-full bg-[#050911] overflow-hidden flex items-center justify-center min-h-[275px]">
+            <div id="gps-bg-map" class="absolute inset-0 z-0 pointer-events-none" style="width:100%;height:100%;"></div>
+            <div class="absolute inset-0 z-[1] pointer-events-none bg-gradient-to-b from-[#050911]/35 via-transparent to-[#050911]/55"></div>
             <div class="absolute inset-0 z-[2] opacity-15 pointer-events-none" style="background-image: linear-gradient(#10b981 1px, transparent 1px), linear-gradient(90deg, #10b981 1px, transparent 1px); background-size: 32px 32px;"></div>
+
+            <!-- Bandeau Alarme Zombies <= 1 km -->
+            <div id="zombie-alarm-banner" class="hidden absolute top-2 left-1/2 -translate-x-1/2 z-30 bg-red-600/95 border border-red-300 text-white px-3 py-1 rounded-full text-[10px] font-mono-tech font-black shadow-lg animate-pulse whitespace-nowrap">
+                🚨 ALERTE : ZOMBIES À ≤ 1 KM DU DOMICILE !
+            </div>
 
             <!-- Radar rotatif -->
             <svg viewBox="0 0 300 300" class="w-72 h-72 z-10 overflow-visible drop-shadow-[0_0_24px_rgba(16,185,129,0.32)]">
+                <!-- Bouclier de protection nocturne du domicile -->
+                <circle id="home-shield-ring" cx="150" cy="150" r="142" fill="rgba(34,211,238,0.08)" stroke="#22d3ee" stroke-width="2.5" stroke-dasharray="8 4" class="hidden" />
                 <circle cx="150" cy="150" r="134" fill="rgba(16,185,129,0.09)" stroke="#10b981" stroke-width="1.8" stroke-opacity="0.6" stroke-dasharray="4 4" />
                 <circle cx="150" cy="150" r="88" fill="none" stroke="#10b981" stroke-width="1.2" stroke-opacity="0.38" />
                 <circle cx="150" cy="150" r="42" fill="none" stroke="#10b981" stroke-width="1.2" stroke-opacity="0.38" />
@@ -186,15 +218,22 @@
                 </g>
 
                 <g id="gps-bomb-zone" transform="translate(88, 102)">
-                    <circle id="gps-bomb-radius" cx="0" cy="0" r="24" fill="rgba(239, 68, 68, 0.16)" stroke="#f87171" stroke-width="1.6" stroke-dasharray="4 3" />
-                    <circle cx="0" cy="0" r="9" fill="rgba(220, 38, 38, 0.38)" />
+                    <circle id="gps-bomb-radius" cx="0" cy="0" r="24" fill="rgba(239, 68, 68, 0.14)" stroke="#f87171" stroke-width="1.5" stroke-dasharray="4 3" />
+                    <circle cx="0" cy="0" r="9" fill="rgba(220, 38, 38, 0.35)" />
                     <text id="gps-bomb-icon" x="0" y="4" text-anchor="middle" font-size="12">💣</text>
                     <text id="gps-bomb-flame" x="11" y="-7" text-anchor="middle" font-size="12" class="hidden crate-tension-flame">🔥</text>
                     <text id="gps-bomb-label" x="0" y="35" text-anchor="middle" fill="#fca5a5" font-size="8.5" font-family="monospace">BOMBE • 24m</text>
                 </g>
 
+                <!-- Couche Zombies (en mode Maison) -->
+                <g id="svg-zombies"></g>
+
                 <g id="agent-dot" transform="translate(150, 150)">
                     <circle cx="0" cy="0" r="14" fill="#22d3ee" fill-opacity="0.3" class="radar-ping" />
+                    <!-- Flèche de direction du joueur -->
+                    <g id="agent-heading-arrow" transform="rotate(0)">
+                        <path d="M 0 -17 L 6 -5 L 0 -8 L -6 -5 Z" fill="#22d3ee" stroke="#ffffff" stroke-width="1.1" />
+                    </g>
                     <circle cx="0" cy="0" r="6" fill="#22d3ee" stroke="#ffffff" stroke-width="2" />
                 </g>
             </svg>
@@ -456,8 +495,19 @@
         let agentOffset = { x: 150, y: 150 };
         let completedMissionsCount = 0;
         let totalPoints = 0;
+        let dailyPointsEarned = 0;
         let dailyStepsCount = 0;
         let dailyStepsDateKey = '';
+        let playerHeadingDeg = 0;
+        let homeShieldActive = false;
+        let homeShieldCost = 100;
+        let zombies = [
+            { id: 'Z1', angleDeg: 25, distanceMeters: 2150, speedMps: 4.5 },
+            { id: 'Z2', angleDeg: 145, distanceMeters: 1620, speedMps: 3.8 },
+            { id: 'Z3', angleDeg: 265, distanceMeters: 2480, speedMps: 5.2 }
+        ];
+        let zombieAlarmTriggered = false;
+        let zombieLoopInterval = null;
         let playerGroupScore = 0;
         let alexScore = 1;
         let sarahScore = 1;
@@ -501,8 +551,187 @@
                         dailyStepsCount = Math.max(0, Math.floor(p.steps));
                     }
                 }
+                const rawPts = localStorage.getItem('mission_daily_points_v1');
+                if (rawPts) {
+                    const dp = JSON.parse(rawPts);
+                    if (dp && dp.dateKey === todayKey && typeof dp.points === 'number') {
+                        dailyPointsEarned = Math.max(0, Math.floor(dp.points));
+                    }
+                }
             } catch (e) {}
             refreshDailyStepsUI();
+            updateDailyPointsUI();
+        }
+
+        function saveDailyPoints() {
+            try {
+                localStorage.setItem('mission_daily_points_v1', JSON.stringify({
+                    dateKey: dailyStepsDateKey || getTodayDateKey(),
+                    points: dailyPointsEarned
+                }));
+            } catch (e) {}
+        }
+
+        function addDailyPoints(amount) {
+            const val = Math.max(0, Math.floor(amount));
+            if (val <= 0) return;
+            totalPoints += val;
+            dailyPointsEarned += val;
+            saveProgress();
+            saveDailyPoints();
+            updateScoreUI();
+            updateDailyPointsUI();
+        }
+
+        function updateDailyPointsUI() {
+            const dpEl = document.getElementById('daily-points-counter');
+            if (dpEl) dpEl.innerText = dailyPointsEarned;
+            const shieldStatus = document.getElementById('home-shield-status');
+            const shieldBtn = document.getElementById('btn-activate-shield');
+            const shieldRing = document.getElementById('home-shield-ring');
+            if (shieldRing) shieldRing.classList.toggle('hidden', !homeShieldActive);
+            if (shieldStatus) {
+                shieldStatus.innerText = homeShieldActive
+                    ? '🛡️ Protection nuit : ACTIVE ✅'
+                    : `🛡️ Protection nuit : OFF (${dailyPointsEarned}/${homeShieldCost} pts/jour)`;
+            }
+            if (shieldBtn) {
+                shieldBtn.innerText = homeShieldActive ? '🛡️ Active' : '🛡️ Activer';
+                shieldBtn.className = homeShieldActive
+                    ? 'px-2 py-1 rounded-lg bg-emerald-500/25 border border-emerald-400 text-emerald-200 font-bold cursor-pointer touch-manipulation'
+                    : 'px-2 py-1 rounded-lg bg-cyan-500/20 border border-cyan-400/50 text-cyan-200 font-bold cursor-pointer touch-manipulation';
+            }
+        }
+
+        function toggleHomeShield() {
+            if (homeShieldActive) {
+                homeShieldActive = false;
+                updateDailyPointsUI();
+                showToast('🛡️ Protection nocturne désactivée');
+                return;
+            }
+            if (dailyPointsEarned < homeShieldCost) {
+                showToast(`⚠️ Il faut ${homeShieldCost} pts gagnés aujourd'hui (${dailyPointsEarned}/${homeShieldCost})`);
+                playBeep(320, 0.14);
+                return;
+            }
+            homeShieldActive = true;
+            zombieAlarmTriggered = false;
+            const banner = document.getElementById('zombie-alarm-banner');
+            const radarCont = document.getElementById('radar-container');
+            if (banner) banner.classList.add('hidden');
+            if (radarCont) radarCont.classList.remove('zombie-alarm-active');
+            updateDailyPointsUI();
+            playBeep(920, 0.18);
+            triggerVibration([120, 60, 120]);
+            showToast('🛡️ Protection de nuit ACTIVÉE ! Domicile sécurisé.');
+        }
+
+        function renderZombiesOnRadar() {
+            const g = document.getElementById('svg-zombies');
+            const titleEl = document.getElementById('zombie-status-title');
+            if (!g) return;
+            if (currentZone !== 'maison') {
+                g.innerHTML = '';
+                return;
+            }
+            const maxRadarMeters = 2500;
+            let closest = Infinity;
+            let markup = '';
+            zombies.forEach((z) => {
+                closest = Math.min(closest, z.distanceMeters);
+                const ratio = Math.max(0.12, Math.min(0.95, z.distanceMeters / maxRadarMeters));
+                const r = ratio * 130;
+                const rad = (z.angleDeg - 90) * Math.PI / 180;
+                const zx = 150 + Math.cos(rad) * r;
+                const zy = 150 + Math.sin(rad) * r;
+                const isDanger = z.distanceMeters <= 1000;
+                const color = isDanger ? '#ef4444' : '#fb923c';
+                markup += `
+                    <g transform="translate(${zx.toFixed(1)}, ${zy.toFixed(1)})">
+                        <circle cx="0" cy="0" r="${isDanger ? 10 : 7}" fill="${color}" fill-opacity="0.28" stroke="${color}" stroke-width="1.4" />
+                        <text x="0" y="3.5" text-anchor="middle" font-size="9">🧟</text>
+                        <text x="0" y="16" text-anchor="middle" fill="${color}" font-size="7.5" font-family="monospace">${(z.distanceMeters / 1000).toFixed(2)}km</text>
+                    </g>
+                `;
+            });
+            g.innerHTML = markup;
+            if (titleEl) {
+                const km = (closest / 1000).toFixed(2);
+                titleEl.innerText = homeShieldActive
+                    ? `🧟 ZOMBIES REPOUSSÉS • Bouclier actif`
+                    : (closest <= 1000 ? `🚨 ALERTE ! Zombie le plus proche : ${km} km` : `🧟 Zombies en approche : ${km} km`);
+            }
+        }
+
+        function triggerZombieAlarm(forced = false) {
+            if (homeShieldActive && !forced) return;
+            const banner = document.getElementById('zombie-alarm-banner');
+            const radarCont = document.getElementById('radar-container');
+            if (banner) banner.classList.remove('hidden');
+            if (radarCont) radarCont.classList.add('zombie-alarm-active');
+            playBeep(520, 0.25);
+            setTimeout(() => playBeep(880, 0.25), 260);
+            triggerVibration([300, 100, 300, 100, 300]);
+            showToast('🚨 ALARME : Zombies à moins de 1 km du domicile !');
+        }
+
+        function simulateZombieAlarm1Km() {
+            if (currentZone !== 'maison') switchZone('maison');
+            zombies[0].distanceMeters = 920;
+            zombieAlarmTriggered = true;
+            renderZombiesOnRadar();
+            triggerZombieAlarm(true);
+        }
+
+        function startZombieLoop() {
+            clearInterval(zombieLoopInterval);
+            zombieLoopInterval = setInterval(() => {
+                if (currentZone !== 'maison') return;
+                let anyUnder1Km = false;
+                zombies.forEach((z) => {
+                    if (homeShieldActive) {
+                        z.distanceMeters = Math.min(2500, z.distanceMeters + z.speedMps * 2);
+                    } else {
+                        z.distanceMeters = Math.max(120, z.distanceMeters - z.speedMps * 2.2);
+                    }
+                    if (z.distanceMeters <= 1000) anyUnder1Km = true;
+                });
+                renderZombiesOnRadar();
+
+                if (anyUnder1Km && !homeShieldActive) {
+                    if (!zombieAlarmTriggered) {
+                        zombieAlarmTriggered = true;
+                        triggerZombieAlarm(false);
+                    }
+                } else {
+                    zombieAlarmTriggered = false;
+                    const banner = document.getElementById('zombie-alarm-banner');
+                    const radarCont = document.getElementById('radar-container');
+                    if (banner) banner.classList.add('hidden');
+                    if (radarCont) radarCont.classList.remove('zombie-alarm-active');
+                }
+            }, 1500);
+        }
+
+        function updatePlayerHeadingUI(deg) {
+            if (typeof deg !== 'number' || Number.isNaN(deg)) return;
+            playerHeadingDeg = deg;
+            const arrow = document.getElementById('agent-heading-arrow');
+            if (arrow) arrow.setAttribute('transform', `rotate(${deg.toFixed(1)})`);
+        }
+
+        function initCompassListener() {
+            if (!('DeviceOrientationEvent' in window)) return;
+            window.addEventListener('deviceorientation', (e) => {
+                let heading = null;
+                if (typeof e.webkitCompassHeading === 'number') {
+                    heading = e.webkitCompassHeading;
+                } else if (typeof e.alpha === 'number') {
+                    heading = (360 - e.alpha) % 360;
+                }
+                if (heading !== null) updatePlayerHeadingUI(heading);
+            }, true);
         }
 
         function saveDailySteps() {
@@ -620,6 +849,10 @@
             const coordsSuffix = lastGpsCoords ? ` (${lastGpsCoords.lat.toFixed(4)}, ${lastGpsCoords.lon.toFixed(4)})` : '';
             document.getElementById('hud-coords').innerHTML = `${zonePrefix}${coordsSuffix} • <span id="live-clock">${getFormattedCurrentHour()}</span>`;
 
+            const homeDefBar = document.getElementById('home-defense-bar');
+            if (homeDefBar) homeDefBar.classList.toggle('hidden', zone !== 'maison');
+            renderZombiesOnRadar();
+
             if (zone === 'maison') {
                 bM.className = "py-1.5 rounded-lg text-[11px] font-bold tracking-wider uppercase transition bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 cursor-pointer touch-manipulation";
                 showToast("🏠 Mode Maison activé");
@@ -659,9 +892,7 @@
             playerGroupScore++;
             const el = document.getElementById('group-duel-score');
             if (el) el.innerText = `Toi : ${playerGroupScore} • Alex : ${alexScore} • Sarah : ${sarahScore}`;
-            totalPoints += 25;
-            saveProgress();
-            updateScoreUI();
+            addDailyPoints(25);
             playBeep(860, 0.1);
             showToast("⚡ Contre-attaque envoyée ! +25 PTS");
         }
@@ -720,9 +951,7 @@
             clearTimeout(autoNextTimeout);
             if (fromSuccess) {
                 completedMissionsCount++;
-                totalPoints += 100;
-                saveProgress();
-                updateScoreUI();
+                addDailyPoints(100);
             }
 
             const hour = getFormattedCurrentHour();
@@ -921,9 +1150,7 @@
                 return;
             }
             gpsCrate.collected = true;
-            totalPoints += gpsCrate.rewardPoints;
-            saveProgress();
-            updateScoreUI();
+            addDailyPoints(gpsCrate.rewardPoints);
             updateCrateRadarUI();
             playBeep(920, 0.14);
             triggerVibration([120, 60, 180]);
@@ -957,9 +1184,7 @@
                 return;
             }
             activeBomb.defused = true;
-            totalPoints += activeBomb.rewardPoints;
-            saveProgress();
-            updateScoreUI();
+            addDailyPoints(activeBomb.rewardPoints);
             updateBombRadarUI();
             playBeep(1040, 0.18);
             triggerVibration([100, 50, 220]);
@@ -975,40 +1200,49 @@
         }
 
         function syncTacticalBackgroundMap() {
-            if (!lastGpsCoords || typeof L === 'undefined') return;
+            if (typeof L === 'undefined') return;
+            const centerLat = lastGpsCoords ? lastGpsCoords.lat : 45.6484;
+            const centerLon = lastGpsCoords ? lastGpsCoords.lon : 0.1562;
+
             if (!gpsCrate.lat || !gpsCrate.lon) {
-                gpsCrate.lat = lastGpsCoords.lat + 0.00014;
-                gpsCrate.lon = lastGpsCoords.lon + 0.00018;
+                gpsCrate.lat = centerLat + 0.00014;
+                gpsCrate.lon = centerLon + 0.00018;
             }
             if (!activeBomb.lat || !activeBomb.lon) {
-                activeBomb.lat = lastGpsCoords.lat + 0.00016;
-                activeBomb.lon = lastGpsCoords.lon - 0.00019;
+                activeBomb.lat = centerLat + 0.00016;
+                activeBomb.lon = centerLon - 0.00019;
             }
 
             if (!tacticalMap) {
-                tacticalMap = L.map('gps-bg-map', { zoomControl: false, attributionControl: false, dragging: false, scrollWheelZoom: false }).setView([lastGpsCoords.lat, lastGpsCoords.lon], 17);
+                tacticalMap = L.map('gps-bg-map', { zoomControl: false, attributionControl: false, dragging: false, scrollWheelZoom: false }).setView([centerLat, centerLon], 16);
                 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(tacticalMap);
-                agentMapMarker = L.circleMarker([lastGpsCoords.lat, lastGpsCoords.lon], { radius: 6, color: '#22d3ee', fillColor: '#22d3ee', fillOpacity: 0.95 }).addTo(tacticalMap);
+                agentMapMarker = L.circleMarker([centerLat, centerLon], { radius: 6, color: '#22d3ee', fillColor: '#22d3ee', fillOpacity: 0.95 }).addTo(tacticalMap);
                 crateMapMarker = L.circleMarker([gpsCrate.lat, gpsCrate.lon], { radius: 6, color: '#fbbf24', fillColor: '#f59e0b', fillOpacity: 0.9 }).addTo(tacticalMap);
                 bombMapMarker = L.circleMarker([activeBomb.lat, activeBomb.lon], { radius: 6, color: '#f87171', fillColor: '#ef4444', fillOpacity: 0.9 }).addTo(tacticalMap);
+                setTimeout(() => { if (tacticalMap) tacticalMap.invalidateSize(); }, 250);
             } else {
-                tacticalMap.setView([lastGpsCoords.lat, lastGpsCoords.lon], tacticalMap.getZoom(), { animate: true });
-                if (agentMapMarker) agentMapMarker.setLatLng([lastGpsCoords.lat, lastGpsCoords.lon]);
+                tacticalMap.setView([centerLat, centerLon], tacticalMap.getZoom(), { animate: true });
+                if (agentMapMarker) agentMapMarker.setLatLng([centerLat, centerLon]);
                 if (crateMapMarker) crateMapMarker.setLatLng([gpsCrate.lat, gpsCrate.lon]);
                 if (bombMapMarker) bombMapMarker.setLatLng([activeBomb.lat, activeBomb.lon]);
             }
 
-            gpsCrate.distanceMeters = computeHaversineMeters(lastGpsCoords.lat, lastGpsCoords.lon, gpsCrate.lat, gpsCrate.lon);
-            activeBomb.distanceMeters = computeHaversineMeters(lastGpsCoords.lat, lastGpsCoords.lon, activeBomb.lat, activeBomb.lon);
-            updateCrateRadarUI();
-            updateBombRadarUI();
-            checkPhysicalProximityTriggers();
+            if (lastGpsCoords) {
+                gpsCrate.distanceMeters = computeHaversineMeters(lastGpsCoords.lat, lastGpsCoords.lon, gpsCrate.lat, gpsCrate.lon);
+                activeBomb.distanceMeters = computeHaversineMeters(lastGpsCoords.lat, lastGpsCoords.lon, activeBomb.lat, activeBomb.lon);
+                updateCrateRadarUI();
+                updateBombRadarUI();
+                checkPhysicalProximityTriggers();
+            }
         }
 
         function applyGpsPosition(pos) {
             const nowMs = Date.now();
             const lat = pos.coords.latitude;
             const lon = pos.coords.longitude;
+            if (typeof pos.coords.heading === 'number' && !Number.isNaN(pos.coords.heading)) {
+                updatePlayerHeadingUI(pos.coords.heading);
+            }
             const acc = typeof pos.coords.accuracy === 'number' ? Math.round(pos.coords.accuracy) : null;
             let delta = 0;
             let speedKmh = typeof pos.coords.speed === 'number' && pos.coords.speed >= 0 ? pos.coords.speed * 3.6 : 0;
@@ -1143,6 +1377,8 @@
                 case 'gps-sync': useRealGPS(); break;
                 case 'claim-crate': claimGpsCrate(false); break;
                 case 'defuse-bomb': defuseActiveBomb(false); break;
+                case 'toggle-home-shield': toggleHomeShield(); break;
+                case 'test-zombie-alarm': simulateZombieAlarm1Km(); break;
                 case 'group-duel': triggerGroupDuelAction(); break;
                 case 'add-step': registerManualStep(1); break;
                 case 'add-dex': addDexRep(1); break;
@@ -1177,6 +1413,10 @@
             updateBombRadarUI();
             generateNextMission(false);
             startPedometer();
+            initCompassListener();
+            syncTacticalBackgroundMap();
+            renderZombiesOnRadar();
+            startZombieLoop();
             useRealGPS();
         }
 
