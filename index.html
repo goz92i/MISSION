@@ -104,6 +104,7 @@
 
     <div id="app-frame" class="relative w-full max-w-md mx-auto min-h-[100dvh] bg-slate-900 overflow-x-hidden flex flex-col justify-between">
 
+        <!-- Barre supérieure compacte -->
         <header class="sticky top-0 z-40 pointer-events-auto bg-[#060a12]/95 backdrop-blur-md border-b border-slate-800/80 px-2.5 pt-1.5 pb-1.5 space-y-1.5">
             <div class="flex items-center justify-between gap-1.5">
                 <div class="flex items-center gap-1.5 shrink-0">
@@ -126,6 +127,7 @@
                 </div>
             </div>
 
+            <!-- Ligne compacte Niveau / Points du jour / Pas -->
             <div class="flex items-center justify-between gap-2 px-1 text-[9.5px] font-mono-tech">
                 <div class="flex items-center gap-1.5 min-w-0">
                     <button id="player-level-badge" data-action="level-info" type="button" class="shrink-0 px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 font-bold active:scale-95 transition cursor-pointer touch-manipulation">
@@ -140,6 +142,7 @@
                 </button>
             </div>
 
+            <!-- Panneau Défense du Domicile (visible en mode Maison) -->
             <div id="home-defense-bar" data-action="zombie-info" class="bg-rose-950/35 border border-rose-500/30 rounded-xl px-2 py-1 space-y-1 text-[9.5px] font-mono-tech cursor-pointer touch-manipulation">
                 <div class="flex items-center justify-between gap-1.5">
                     <div class="min-w-0">
@@ -163,6 +166,7 @@
                 </div>
             </div>
 
+            <!-- Sélecteur principal : Maison / Extérieur / DEX -->
             <div class="grid grid-cols-3 gap-1 bg-slate-950/90 p-0.5 rounded-xl border border-slate-800/90">
                 <button id="zone-maison" data-action="zone-maison" type="button" class="py-1 rounded-lg text-[10px] font-bold tracking-wide uppercase transition bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 cursor-pointer touch-manipulation">
                     🏠 Maison
@@ -175,6 +179,7 @@
                 </button>
             </div>
 
+            <!-- Sélecteur Solo / Groupe -->
             <div class="grid grid-cols-2 gap-1 bg-slate-950/70 p-0.5 rounded-xl border border-slate-800/80">
                 <button id="mode-solo" data-action="mode-solo" type="button" class="py-1 rounded-lg text-[10px] font-bold tracking-wider uppercase transition bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 cursor-pointer touch-manipulation">
                     🕵️ Solo
@@ -184,11 +189,13 @@
                 </button>
             </div>
 
+            <!-- Bandeau d'information contextuelle (se replie auto après 3,5s) -->
             <div id="tab-info-banner" class="hidden bg-cyan-950/50 border border-cyan-500/35 rounded-lg px-2 py-1 flex items-center justify-between gap-2 text-[9.5px] font-mono-tech text-cyan-200">
                 <span id="tab-info-text" class="truncate">ℹ️ Maison : missions uniques & bouclier zombies.</span>
                 <button data-action="close-tab-info" type="button" class="text-cyan-300/80 hover:text-white shrink-0 font-bold cursor-pointer touch-manipulation">✕</button>
             </div>
 
+            <!-- Barre Quête Sociale / Partage -->
             <div class="bg-slate-950/85 border border-cyan-500/20 rounded-lg px-2 py-1 flex items-center justify-between gap-2 text-[9.5px] font-mono-tech">
                 <div class="min-w-0">
                     <div id="social-quest-title" class="text-cyan-300 font-bold truncate">🌐 QUÊTE : Défi 100 pas avec ta commu</div>
@@ -205,16 +212,20 @@
             </div>
         </header>
 
+        <!-- Zone Radar + Carte GPS en transparence -->
         <div id="radar-container" class="relative flex-1 w-full bg-[#050911] overflow-hidden flex items-center justify-center min-h-[285px]">
             <div id="gps-bg-map" class="absolute inset-0 z-0 pointer-events-none" style="width:100%;height:100%;"></div>
             <div class="absolute inset-0 z-[1] pointer-events-none bg-gradient-to-b from-[#050911]/30 via-transparent to-[#050911]/50"></div>
             <div class="absolute inset-0 z-[2] opacity-15 pointer-events-none" style="background-image: linear-gradient(#10b981 1px, transparent 1px), linear-gradient(90deg, #10b981 1px, transparent 1px); background-size: 32px 32px;"></div>
 
+            <!-- Bandeau Alarme Zombies <= 1 km -->
             <div id="zombie-alarm-banner" class="hidden absolute top-2 left-1/2 -translate-x-1/2 z-30 bg-red-600/95 border border-red-300 text-white px-3 py-1 rounded-full text-[10px] font-mono-tech font-black shadow-lg animate-pulse whitespace-nowrap">
                 🚨 ALERTE : ZOMBIES À ≤ 1 KM DU DOMICILE !
             </div>
 
+            <!-- Radar rotatif -->
             <svg viewBox="0 0 300 300" class="w-72 h-72 z-10 overflow-visible drop-shadow-[0_0_24px_rgba(16,185,129,0.35)]">
+                <!-- Bouclier bien visible -->
                 <circle id="home-shield-ring-outer" cx="150" cy="150" r="56" fill="none" stroke="rgba(52,211,153,0.3)" stroke-width="8" />
                 <circle id="home-shield-ring" cx="150" cy="150" r="56" fill="rgba(16,185,129,0.16)" stroke="#fbbf24" stroke-width="4" stroke-dasharray="10 5" class="shield-ring-glow" />
 
@@ -236,6 +247,7 @@
                     <text x="85" y="210" text-anchor="middle" fill="#fde68a" font-size="9" font-family="monospace">Sarah</text>
                 </g>
 
+                <!-- Soldats (proche du domicile dans le bouclier) & Drones (patrouille périmètre) -->
                 <g id="svg-soldiers"></g>
                 <g id="svg-drones"></g>
 
@@ -266,11 +278,13 @@
                 </g>
             </svg>
 
+            <!-- Badge visible pourcentage du bouclier (en bas à gauche du radar) -->
             <div id="radar-shield-pill" class="absolute bottom-2 left-2 z-20 bg-slate-950/85 border border-emerald-400/70 px-2.5 py-1 rounded-full text-[9.5px] font-mono-tech font-extrabold text-emerald-300 shadow-lg flex items-center gap-1.5">
                 <span id="radar-shield-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
                 <span id="home-shield-pct-label">BOUCLIER : 0%</span>
             </div>
 
+            <!-- Contrôles Zoom Carte GPS (en bas à droite du radar) -->
             <div class="absolute bottom-2 right-2 z-20 flex items-center gap-1 pointer-events-auto">
                 <button id="btn-map-zoom-out" data-action="map-zoom-out" type="button" class="w-8 h-8 rounded-xl bg-slate-950/90 border border-slate-600 text-white font-mono-tech font-black text-base flex items-center justify-center active:scale-95 cursor-pointer touch-manipulation" title="Dézoomer">
                     −
@@ -280,6 +294,7 @@
                 </button>
             </div>
 
+            <!-- HUD GPS & Boutons rapides -->
             <div class="absolute top-2 left-2 right-2 z-20 flex justify-between items-start gap-2 pointer-events-none">
                 <div class="bg-slate-950/80 border border-slate-800/80 px-2 py-1 rounded-xl text-[8.5px] font-mono-tech text-slate-300 max-w-[155px]">
                     <div id="hud-coords" class="text-emerald-400 truncate">MAISON • <span id="live-clock">--:--</span></div>
@@ -307,6 +322,7 @@
             </div>
         </div>
 
+        <!-- Panneau mission -->
         <section class="relative z-30 bg-slate-900 border-t border-slate-800 p-3.5 space-y-2">
             <div id="timer-box" class="bg-slate-950 border border-slate-800 rounded-2xl p-2.5 flex items-center justify-between transition-colors">
                 <div>
@@ -409,6 +425,7 @@
             </button>
         </section>
 
+        <!-- Modale Boutique Défense (ouverte via l'étoile jaune ⭐) -->
         <div id="defense-shop-modal" class="hidden absolute inset-0 z-50 bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-4">
             <div class="w-full max-w-sm bg-slate-900 border border-amber-500/40 rounded-2xl p-4 space-y-3 shadow-2xl">
                 <div class="flex items-center justify-between border-b border-slate-800 pb-2.5">
@@ -419,6 +436,7 @@
                     <button data-action="close-defense-shop" type="button" class="text-slate-400 text-sm px-2.5 py-1 rounded-lg bg-slate-800 cursor-pointer touch-manipulation">✕</button>
                 </div>
 
+                <!-- Soldats -->
                 <div class="bg-slate-950/90 border border-emerald-500/30 rounded-xl p-3 space-y-2">
                     <div class="flex items-start justify-between gap-2">
                         <div>
@@ -434,6 +452,7 @@
                     </button>
                 </div>
 
+                <!-- Drones -->
                 <div class="bg-slate-950/90 border border-cyan-500/30 rounded-xl p-3 space-y-2">
                     <div class="flex items-start justify-between gap-2">
                         <div>
@@ -449,6 +468,7 @@
                     </button>
                 </div>
 
+                <!-- Électrification du bouclier -->
                 <div class="bg-slate-950/90 border border-amber-500/30 rounded-xl p-3 space-y-2">
                     <div class="flex items-start justify-between gap-2">
                         <div>
@@ -464,6 +484,7 @@
                     </button>
                 </div>
 
+                <!-- Béton armé (renforce le % du bouclier actuel) -->
                 <div class="bg-slate-950/90 border border-slate-600/60 rounded-xl p-3 space-y-2">
                     <div class="flex items-start justify-between gap-2">
                         <div>
@@ -485,6 +506,7 @@
             </div>
         </div>
 
+        <!-- Modale Alerte Zone Rouge Zombies -->
         <div id="zombie-info-modal" class="hidden absolute inset-0 z-50 bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-4">
             <div class="w-full max-w-sm bg-slate-900 border border-rose-500/60 rounded-2xl p-4 space-y-3 shadow-2xl">
                 <div class="flex items-center justify-between border-b border-rose-500/30 pb-2.5">
@@ -505,6 +527,7 @@
             </div>
         </div>
 
+        <!-- Écran autodestruction -->
         <div id="self-destruct-screen" class="hidden absolute inset-0 z-50 bg-red-950/95 backdrop-blur-md flex flex-col items-center justify-center p-6 text-center destruct-active">
             <span class="text-5xl mb-4">💥</span>
             <span class="font-mono-tech text-xs tracking-[0.25em] text-red-400 uppercase mb-2">Temps Écoulé</span>
@@ -515,6 +538,7 @@
             </button>
         </div>
 
+        <!-- Écran succès -->
         <div id="success-screen" class="hidden absolute inset-0 z-50 bg-emerald-950/95 backdrop-blur-md flex flex-col items-center justify-center p-6 text-center">
             <div class="w-20 h-20 rounded-full bg-emerald-500/20 border-2 border-emerald-400 flex items-center justify-center mb-4">
                 <span class="text-4xl">✅</span>
@@ -528,6 +552,7 @@
             </button>
         </div>
 
+        <!-- Toast -->
         <div id="toast" class="hidden absolute top-24 left-1/2 -translate-x-1/2 z-40 bg-slate-900 border border-emerald-500/50 text-white text-xs font-mono-tech px-4 py-2 rounded-full shadow-2xl whitespace-nowrap max-w-[92%] truncate">
             Notification
         </div>
@@ -889,6 +914,7 @@
             const bal = document.getElementById('shop-points-balance');
             const sc = document.getElementById('shop-soldiers-count');
             const dc = document.getElementById('shop-drones-count');
+            const bs = document.getElementById('btn-buy-soldier');
             const bd = document.getElementById('btn-buy-drone');
             const eb = document.getElementById('shop-shield-elec-badge');
             const ed = document.getElementById('shop-shield-elec-desc');
@@ -1091,6 +1117,7 @@
                 const isDanger = z.distanceMeters <= 1000;
                 const color = isDanger ? '#ef4444' : '#fb923c';
                 const pushedBack = homeShieldActive || shieldElectrified || deployedSoldiers >= 3;
+                // Flèche indiquant le sens de déplacement (vers le domicile ou repoussé vers l'extérieur)
                 const moveDeg = pushedBack ? z.angleDeg : (z.angleDeg + 180) % 360;
                 markup += `
                     <g transform="translate(${zx.toFixed(1)}, ${zy.toFixed(1)})">
@@ -1796,7 +1823,12 @@
         }
 
         function toggleNotifModal(open) {
-            showToast('🔔 Notifications : ' + (alertSettings.systemNotif ? 'ON' : 'OFF'));
+            const modal = document.getElementById('notif-modal');
+            if (!modal) {
+                showToast('🔔 Notifications : ' + (alertSettings.systemNotif ? 'ON' : 'OFF'));
+                return;
+            }
+            modal.classList.toggle('hidden', !open);
         }
 
         async function toggleSystemNotifications() {
@@ -1804,12 +1836,16 @@
             if (alertSettings.systemNotif && 'Notification' in window && Notification.permission === 'default') {
                 try { await Notification.requestPermission(); } catch (e) {}
             }
+            const tBtn = document.getElementById('toggle-system-notif');
             const hLbl = document.getElementById('notif-header-state');
+            if (tBtn) tBtn.innerText = alertSettings.systemNotif ? 'ON' : 'OFF';
             if (hLbl) hLbl.innerText = (alertSettings.systemNotif || alertSettings.vibrate || alertSettings.sound) ? 'ON' : 'OFF';
         }
 
         function toggleSetting(key) {
             alertSettings[key] = !alertSettings[key];
+            const el = document.getElementById(key === 'vibrate' ? 'toggle-vibrate' : 'toggle-sound');
+            if (el) el.innerText = alertSettings[key] ? 'ON' : 'OFF';
         }
 
         function testNotificationAndVibration() {
