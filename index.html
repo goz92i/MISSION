@@ -857,6 +857,101 @@
             } catch (e) {}
         }
 
+        function computeHaversineMeters(lat1, lon1, lat2, lon2) {
+            const R = 6371000;
+            const dLat = (lat2 - lat1) * Math.PI / 180;
+            const dLon = (lon2 - lon1) * Math.PI / 180;
+            const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLon / 2) ** 2;
+            return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+        }
+
+        function zoomTacticalMap(delta) {
+            if (!tacticalMap) return showToast("📡 Carte en cours de chargement...");
+            tacticalMap.setZoom(Math.max(12, Math.min(19, tacticalMap.getZoom() + delta)));
+            playBeep(delta > 0 ? 740 : 540, 0.05);
+        }
+
+        function syncTacticalBackgroundMap() {
+            if (typeof L === 'undefined') return;
+            const centerLat = lastGpsCoords ? lastGpsCoords.lat : 45.6484;
+            const centerLon = lastGpsCoords ? lastGpsCoords.lon : 0.1562;
+
+            if (!gpsCrate.lat || !gpsCrate.lon) {
+                gpsCrate.lat = centerLat + 0.00014;
+                gpsCrate.lon = centerLon + 0.00018;
+            }
+            if (!activeBomb.lat || !activeBomb.lon) {
+                activeBomb.lat = centerLat + 0.00016;
+                activeBomb.lon = centerLon - 0.00019;
+            }
+
+            if (!tacticalMap) {
+                tacticalMap = L.map('gps-bg-map', { zoomControl: false, attributionControl: false, dragging: true, scrollWheelZoom: true, touchZoom: true }).setView([centerLat, centerLon], 16);
+                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(tacticalMap);
+                agentMapMarker = L.circleMarker([centerLat, centerLon], { radius: 6, color: '#22d3ee', fillColor: '#22d3ee', fillOpacity: 0.95 }).addTo(tacticalMap);
+                crateMapMarker = L.circleMarker([gpsCrate.lat, gpsCrate.lon], { radius: 6, color: '#fbbf24', fillColor: '#f59e0b', fillOpacity: 0.9 }).addTo(tacticalMap);
+                bombMapMarker = L.circleMarker([activeBomb.lat, activeBomb.lon], { radius: 6, color: '#f87171', fillColor: '#ef4444', fillOpacity: 0.9 }).addTo(tacticalMap);
+                setTimeout(() => { if (tacticalMap) tacticalMap.invalidateSize(); }, 250);
+            } else {
+                tacticalMap.setView([centerLat, centerLon], tacticalMap.getZoom(), { animate: true });
+                if (agentMapMarker) agentMapMarker.setLatLng([centerLat, centerLon]);
+                if (crateMapMarker) crateMapMarker.setLatLng([gpsCrate.lat, gpsCrate.lon]);
+                if (bombMapMarker) bombMapMarker.setLatLng([activeBomb.lat, activeBomb.lon]);
+            }
+
+            if (lastGpsCoords) {
+                gpsCrate.distanceMeters = computeHaversineMeters(lastGpsCoords.lat, lastGpsCoords.lon, gpsCrate.lat, gpsCrate.lon);
+                activeBomb.distanceMeters = computeHaversineMeters(lastGpsCoords.lat, lastGpsCoords.lon, activeBomb.lat, activeBomb.lon);
+                const crateHud = document.getElementById('hud-crate-status');
+                const bombHud = document.getElementById('hud-bomb-status');
+                if (crateHud) crateHud.innerText = `📦 COFFRE : ${gpsCrate.distanceMeters}m`;
+                if (bombHud) bombHud.innerText = `💣 BOMBE : ${activeBomb.distanceMeters}m`;
+            }
+        }
+
+        function applyGpsPosition(pos) {
+            const nowMs = Date.now();
+            const lat = pos.coords.latitude;
+            const lon = pos.coords.longitude;
+            const acc = typeof pos.coords.accuracy === 'number' ? Math.round(pos.coords.accuracy) : null;
+            let delta = 0;
+            let speedKmh = typeof pos.coords.speed === 'number' && pos.coords.speed >= 0 ? pos.coords.speed * 3.6 : 0;
+
+            if (previousGpsSample) {
+                delta = computeHaversineMeters(previousGpsSample.lat, previousGpsSample.lon, lat, lon);
+                const dt = Math.max(0.5, (nowMs - previousGpsSample.ts) / 1000);
+                if (delta >= 2) {
+                    totalGpsDistanceMeters += delta;
+                    if (speedKmh <= 0.2) speedKmh = (delta / dt) * 3.6;
+                }
+            }
+            previousGpsSample = { lat, lon, ts: nowMs };
+            lastGpsCoords = { lat, lon };
+
+            const hudMove = document.getElementById('hud-movement');
+            if (hudMove) {
+                let txt = '🧍 IMMOBILE';
+                if (speedKmh >= 12) txt = `🚴 RAPIDE ${speedKmh.toFixed(0)}km/h`;
+                else if (speedKmh >= 6.5) txt = `🏃 COURSE ${speedKmh.toFixed(0)}km/h`;
+                else if (speedKmh >= 1.2 || delta >= 2) txt = `🚶 MARCHE ${speedKmh.toFixed(0)}km/h`;
+                hudMove.innerText = `${txt} • ${totalGpsDistanceMeters}m${acc !== null ? ` ±${acc}m` : ''}`;
+            }
+
+            const zoneLabel = currentZone === 'maison' ? 'MAISON' : (currentZone === 'dex' ? 'DEX' : 'EXTÉRIEUR ∞');
+            const hudCoords = document.getElementById('hud-coords');
+            if (hudCoords) hudCoords.innerHTML = `${zoneLabel} (${lat.toFixed(4)}, ${lon.toFixed(4)}) • <span id="live-clock">${getFormattedCurrentHour()}</span>`;
+            syncTacticalBackgroundMap();
+        }
+
+        function useRealGPS() {
+            if (!navigator.geolocation) return showToast("📍 GPS indisponible");
+            showToast("📡 Calibrage GPS...");
+            navigator.geolocation.getCurrentPosition(applyGpsPosition, () => showToast("📍 Active la localisation"));
+            if (gpsWatchId === null) {
+                gpsWatchId = navigator.geolocation.watchPosition(applyGpsPosition, () => {}, { enableHighAccuracy: true, maximumAge: 3000, timeout: 10000 });
+            }
+        }
+
         function executeAction(action) {
             const now = Date.now();
             if (now - lastActionTimestamp < 200) return;
@@ -867,6 +962,9 @@
                 'zone-dex': () => switchZone('dex'),
                 'mode-solo': () => switchMode('solo'),
                 'mode-groupe': () => switchMode('groupe'),
+                'gps-sync': useRealGPS,
+                'map-zoom-in': () => zoomTacticalMap(1),
+                'map-zoom-out': () => zoomTacticalMap(-1),
                 'open-defense-shop': () => document.getElementById('defense-shop-modal').classList.remove('hidden'),
                 'close-defense-shop': () => document.getElementById('defense-shop-modal').classList.add('hidden'),
                 'buy-soldier': buySoldier, 'buy-drone': buyDrone, 'buy-electrify': buyShieldElectrification, 'buy-concrete': buyConcreteReinforcement,
@@ -897,6 +995,8 @@
         function initApp() {
             loadDailySteps(); loadProgress(); loadDefenses(); updateLiveClock();
             generateNextMission(false); renderZombiesOnRadar(); bindRadarInspectorClicks();
+            setTimeout(() => { try { syncTacticalBackgroundMap(); } catch (e) {} }, 300);
+            useRealGPS();
             droneLoopInterval = setInterval(() => {
                 if (deployedDrones > 0 && currentZone === 'maison') { droneAngleDeg = (droneAngleDeg + 4) % 360; renderDefenseUnitsOnRadar(); }
             }, 120);
