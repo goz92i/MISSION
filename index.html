@@ -8,84 +8,84 @@
     <title>MISSION</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-        function updatePlayerHeadingUI(deg) {
-            if (typeof deg !== 'number' || Number.isNaN(deg)) return;
-            playerHeadingDeg = deg;
-            const arrow = document.getElementById('agent-heading-arrow');
-            if (arrow) arrow.setAttribute('transform', `rotate(${deg.toFixed(1)})`);
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
+    <style>
+        html, body {
+            font-family: 'Inter', sans-serif;
+            background-color: #060a12;
+            color: #e2e8f0;
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            min-height: 100dvh;
+            max-width: 100vw;
+            overflow-x: hidden;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
         }
-
-        let compassStarted = false;
-        function startCompassListener() {
-            if (compassStarted || !('DeviceOrientationEvent' in window)) return;
-            compassStarted = true;
-            const handleOrientation = (e) => {
-                let heading = null;
-                if (typeof e.webkitCompassHeading === 'number') {
-                    heading = e.webkitCompassHeading;
-                } else if (typeof e.alpha === 'number') {
-                    heading = (360 - e.alpha) % 360;
-                }
-                if (heading !== null) updatePlayerHeadingUI(heading);
-            };
-            window.addEventListener('deviceorientationabsolute', handleOrientation, true);
-            window.addEventListener('deviceorientation', handleOrientation, true);
+        .font-mono-tech {
+            font-family: 'JetBrains Mono', monospace;
         }
-
-        function requestCompassPermission() {
-            if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
-                DeviceOrientationEvent.requestPermission().then((state) => {
-                    if (state === 'granted') startCompassListener();
-                }).catch(() => {});
-            } else {
-                startCompassListener();
-            }
+        @keyframes pulse-ring {
+            0% { transform: scale(0.5); opacity: 0.9; }
+            100% { transform: scale(2.6); opacity: 0; }
         }
-
-        function applyGpsPosition(pos) {
-            const nowMs = Date.now();
-            const lat = pos.coords.latitude;
-            const lon = pos.coords.longitude;
-            if (typeof pos.coords.heading === 'number' && !Number.isNaN(pos.coords.heading)) {
-                updatePlayerHeadingUI(pos.coords.heading);
-            }
-            const acc = typeof pos.coords.accuracy === 'number' ? Math.round(pos.coords.accuracy) : null;
-            let delta = 0;
-            let speedKmh = typeof pos.coords.speed === 'number' && pos.coords.speed >= 0 ? pos.coords.speed * 3.6 : 0;
-
-            if (previousGpsSample) {
-                delta = computeHaversineMeters(previousGpsSample.lat, previousGpsSample.lon, lat, lon);
-                const dt = Math.max(0.5, (nowMs - previousGpsSample.ts) / 1000);
-                if (delta >= 2) {
-                    totalGpsDistanceMeters += delta;
-                    if (speedKmh <= 0.2) speedKmh = (delta / dt) * 3.6;
-                }
-            }
-            previousGpsSample = { lat, lon, ts: nowMs };
-            lastGpsCoords = { lat, lon };
-
-            const hudMove = document.getElementById('hud-movement');
-            if (hudMove) {
-                let txt = '🧍 IMMOBILE';
-                if (speedKmh >= 12) txt = `🚴 RAPIDE ${speedKmh.toFixed(0)}km/h`;
-                else if (speedKmh >= 6.5) txt = `🏃 COURSE ${speedKmh.toFixed(0)}km/h`;
-                else if (speedKmh >= 1.2 || delta >= 2) txt = `🚶 MARCHE ${speedKmh.toFixed(0)}km/h`;
-                hudMove.innerText = `${txt} • ${totalGpsDistanceMeters}m${acc !== null ? ` ±${acc}m` : ''}`;
-            }
-
-            const zoneLabel = currentZone === 'maison' ? 'MAISON' : (currentZone === 'dex' ? 'DEX' : 'EXTÉRIEUR ∞');
-            const hudCoords = document.getElementById('hud-coords');
-            if (hudCoords) hudCoords.innerHTML = `${zoneLabel} (${lat.toFixed(4)}, ${lon.toFixed(4)}) • <span id="live-clock">${getFormattedCurrentHour()}</span>`;
-            syncTacticalBackgroundMap();
+        .radar-ping {
+            animation: pulse-ring 2.2s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+            transform-origin: center;
         }
-
-        function useRealGPS() {
-            requestCompassPermission();
-            if (!navigator.geolocation) return showToast("📍 GPS indisponible");
-            showToast("📡 Calibrage GPS & Boussole...");
-            navigator.geolocation.getCurrentPosition(applyGpsPosition, () => showToast("📍 Active la localisation"));
-            if (gpsWatchId === null) {
-                gpsWatchId = navigator.geolocation.watchPosition(applyGpsPosition, () => {}, { enableHighAccuracy: true, maximumAge: 1000, timeout: 10000 });
+        @keyframes radar-sweep {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .radar-beam {
+            animation: radar-sweep 3.4s linear infinite;
+            transform-origin: 150px 150px;
+        }
+        @keyframes glitch-shake {
+            0%, 100% { transform: translate(0, 0) skew(0deg); }
+            20% { transform: translate(-4px, 2px) skew(-2deg); }
+            40% { transform: translate(4px, -2px) skew(2deg); }
+            60% { transform: translate(-3px, -1px) skew(1deg); }
+            80% { transform: translate(3px, 2px) skew(-1deg); }
+        }
+        .destruct-active {
+            animation: glitch-shake 0.35s infinite;
+        }
+        @keyframes tension-flame {
+            0%, 100% { transform: scale(1) rotate(-3deg); filter: drop-shadow(0 0 6px rgba(251, 146, 60, 0.85)); }
+            50% { transform: scale(1.22) rotate(4deg); filter: drop-shadow(0 0 12px rgba(239, 68, 68, 0.95)); }
+        }
+        .crate-tension-flame {
+            animation: tension-flame 0.45s ease-in-out infinite;
+            transform-box: fill-box;
+            transform-origin: center;
+        }
+        #gps-bg-map .leaflet-tile-pane {
+            filter: invert(100%) hue-rotate(180deg) brightness(98%) contrast(112%) saturate(85%);
+            opacity: 0.65;
+        }
+        #gps-bg-map .leaflet-control-attribution {
+            display: none;
+        }
+        @keyframes zombie-alert-pulse {
+            0%, 100% { box-shadow: inset 0 0 0 0 rgba(239, 68, 68, 0.0); }
+            50% { box-shadow: inset 0 0 36px 8px rgba(239, 68, 68, 0.45); }
+        }
+        .zombie-alarm-active {
+            animation: zombie-alert-pulse 0.8s ease-in-out infinite;
+        }
+        @keyframes critical-timer-flash {
+            0%, 100% {
+                border-color: rgba(239, 68, 68, 0.95);
+                background-color: rgba(127, 29, 29, 0.45);
+                box-shadow: 0 0 16px rgba(239, 68, 68, 0.45);
+            }
+            50% {
+                border-color: rgba(252, 165, 165, 0.95);
+                background-color: rgba(220, 38, 38, 0.25);
+                box-shadow: 0 0 28px rgba(239, 68, 68, 0.85);
             }
         }
         .timer-critical-flash {
@@ -187,12 +187,6 @@
                 <button id="mode-groupe" data-action="mode-groupe" type="button" class="py-1 rounded-lg text-[10px] font-bold tracking-wider uppercase transition text-slate-400 cursor-pointer touch-manipulation">
                     👥 Groupe (3)
                 </button>
-            </div>
-
-            <!-- Bandeau d'information contextuelle -->
-            <div id="tab-info-banner" class="hidden bg-cyan-950/50 border border-cyan-500/35 rounded-lg px-2 py-1 flex items-center justify-between gap-2 text-[9.5px] font-mono-tech text-cyan-200">
-                <span id="tab-info-text" class="truncate">ℹ️ Maison : missions uniques & bouclier zombies.</span>
-                <button data-action="close-tab-info" type="button" class="text-cyan-300/80 hover:text-white shrink-0 font-bold cursor-pointer touch-manipulation">✕</button>
             </div>
 
             <!-- Barre Quête Sociale / Partage -->
@@ -516,10 +510,6 @@
             { type: "steps", tag: "👟 PATROUILLE SALON", xp: "+160 XP", steps: 35, minutes: 7, buildTitle: (h) => `À ${h}, marche 35 pas dans ton salon ou ton couloir.`, sub: "Garde ton téléphone en main." }
         ];
         const OUTDOOR_TARGETS = ["un arbre", "un panneau de rue", "un banc public", "le ciel"];
-        const OUTDOOR_ACTIONS = [
-            { kind: "photo", tag: "📸 RECONNAISSANCE", xp: "+240 XP", minutes: 9, title: (h, obj) => `À ${h} dehors : prends en photo ${obj}.`, sub: "Capture l'élément dehors." },
-            { kind: "steps_short", tag: "🚶 PATROUILLE RUE", xp: "+210 XP", minutes: 8, steps: 60, title: (h) => `À ${h} dehors : avance de 60 pas.`, sub: "Marche à l'extérieur." }
-        ];
         const DEX_MISSIONS = [
             { type: "dex", unit: "RÉP", tag: "💪 DEX POMPES", xp: "+230 XP", target: 15, minutes: 7, buildTitle: (h) => `À ${h}, enchaîne 15 pompes.`, sub: "Compte chaque répétition." },
             { type: "dex", unit: "RÉP", tag: "🦵 DEX SQUATS", xp: "+210 XP", target: 20, minutes: 7, buildTitle: (h) => `Il est ${h} : réalise 20 squats.`, sub: "À ton rythme." }
@@ -531,19 +521,22 @@
 
         let currentZone = 'maison', currentMode = 'solo', socialQuestIndex = 0, lastHomeIndex = -1, outdoorCounter = 0;
         let currentMission = null, mediaCaptured = false, targetSteps = 35, currentSteps = 0, targetDex = 15, currentDex = 0;
-        let timeLeft = 480, timerInterval = null, autoNextTimeout = null, isDestroyed = false, isCompleted = false, lastStepTime = 0;
-        let agentOffset = { x: 150, y: 150 }, completedMissionsCount = 0, totalPoints = 0, dailyPointsEarned = 0;
-        let dailyStepsCount = 0, dailyStepsDateKey = '', playerHeadingDeg = 0;
+        let timeLeft = 480, timerInterval = null, autoNextTimeout = null, isDestroyed = false, isCompleted = false;
+        let agentOffset = { x: 150, y: 150 }, radarOriginCoords = null, playerHeadingDeg = 0;
+        let completedMissionsCount = 0, totalPoints = 0, dailyPointsEarned = 0;
+        let dailyStepsCount = 0, dailyStepsDateKey = '';
         let homeShieldActive = false, shieldElectrified = false, shieldConcreteBonus = 0, homeShieldCost = 100, forceSunsetMode = false;
-        let deployedSoldiers = 0, deployedDrones = 0, droneAngleDeg = 0, droneLoopInterval = null, lastDroneAlertTs = 0, currentShieldRadius = 56;
+        let deployedSoldiers = 0, deployedDrones = 0, droneAngleDeg = 0, droneLoopInterval = null, currentShieldRadius = 56;
         let zombies = [
             { id: 'Z1', angleDeg: 25, distanceMeters: 2150, speedMps: 4.5 },
             { id: 'Z2', angleDeg: 145, distanceMeters: 1620, speedMps: 3.8 },
             { id: 'Z3', angleDeg: 265, distanceMeters: 2480, speedMps: 5.2 }
         ];
-        let zombieAlarmTriggered = false, zombieT30Triggered = false, zombieLoopInterval = null;
-        let playerGroupScore = 0, alexScore = 1, sarahScore = 1, audioCtx = null, tabInfoTimer = null, toastTimer = null, lastActionTimestamp = 0;
-        let tacticalMap = null, agentMapMarker = null, crateMapMarker = null, bombMapMarker = null, lastGpsCoords = null, previousGpsSample = null, totalGpsDistanceMeters = 0, gpsWatchId = null;
+        let zombieT30Triggered = false, zombieLoopInterval = null;
+        let audioCtx = null, toastTimer = null, lastActionTimestamp = 0;
+        let tacticalMap = null, agentMapMarker = null, crateMapMarker = null, bombMapMarker = null;
+        let lastGpsCoords = null, previousGpsSample = null, totalGpsDistanceMeters = 0, gpsWatchId = null;
+        let compassStarted = false, lastBearingDeg = null;
         let gpsCrate = { x: 215, y: 90, lat: null, lon: null, distanceMeters: 18, collected: false, rewardPoints: 75, expiresInSec: 75 };
         let activeBomb = { x: 88, y: 102, lat: null, lon: null, distanceMeters: 24, defused: false, exploded: false, expiresInSec: 90, rewardPoints: 120 };
 
@@ -857,6 +850,73 @@
             } catch (e) {}
         }
 
+        function updatePlayerHeadingUI(deg) {
+            if (typeof deg !== 'number' || Number.isNaN(deg)) return;
+            playerHeadingDeg = ((deg % 360) + 360) % 360;
+            const arrow = document.getElementById('agent-heading-arrow');
+            if (arrow) arrow.setAttribute('transform', `rotate(${playerHeadingDeg.toFixed(1)})`);
+        }
+
+        function computeBearingDeg(lat1, lon1, lat2, lon2) {
+            const toRad = (d) => d * Math.PI / 180;
+            const toDeg = (r) => r * 180 / Math.PI;
+            const dLon = toRad(lon2 - lon1);
+            const y = Math.sin(dLon) * Math.cos(toRad(lat2));
+            const x = Math.cos(toRad(lat1)) * Math.sin(toRad(lat2)) -
+                      Math.sin(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.cos(dLon);
+            return (toDeg(Math.atan2(y, x)) + 360) % 360;
+        }
+
+        function updateAgentRadarPosition(lat, lon) {
+            if (!radarOriginCoords) radarOriginCoords = { lat, lon };
+            const metersPerDegLat = 111320;
+            const metersPerDegLon = 111320 * Math.cos(lat * Math.PI / 180);
+            const dNorth = (lat - radarOriginCoords.lat) * metersPerDegLat;
+            const dEast = (lon - radarOriginCoords.lon) * metersPerDegLon;
+
+            const scale = 1.5;
+            let x = 150 + dEast * scale;
+            let y = 150 - dNorth * scale;
+            const dx = x - 150;
+            const dy = y - 150;
+            const dist = Math.hypot(dx, dy);
+            const maxR = 122;
+            if (dist > maxR) {
+                radarOriginCoords = { lat, lon };
+                x = 150;
+                y = 150;
+            }
+            agentOffset = { x, y };
+            const dot = document.getElementById('agent-dot');
+            if (dot) dot.setAttribute('transform', `translate(${x.toFixed(1)}, ${y.toFixed(1)})`);
+        }
+
+        function startCompassListener() {
+            if (compassStarted || !('DeviceOrientationEvent' in window)) return;
+            compassStarted = true;
+            const handleOrientation = (e) => {
+                let heading = null;
+                if (typeof e.webkitCompassHeading === 'number' && !Number.isNaN(e.webkitCompassHeading)) {
+                    heading = e.webkitCompassHeading;
+                } else if (typeof e.alpha === 'number' && !Number.isNaN(e.alpha)) {
+                    heading = (360 - e.alpha) % 360;
+                }
+                if (heading !== null) updatePlayerHeadingUI(heading);
+            };
+            window.addEventListener('deviceorientationabsolute', handleOrientation, true);
+            window.addEventListener('deviceorientation', handleOrientation, true);
+        }
+
+        function requestCompassPermission() {
+            if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+                DeviceOrientationEvent.requestPermission().then((state) => {
+                    if (state === 'granted') startCompassListener();
+                }).catch(() => {});
+            } else {
+                startCompassListener();
+            }
+        }
+
         function computeHaversineMeters(lat1, lon1, lat2, lon2) {
             const R = 6371000;
             const dLat = (lat2 - lat1) * Math.PI / 180;
@@ -913,6 +973,9 @@
             const nowMs = Date.now();
             const lat = pos.coords.latitude;
             const lon = pos.coords.longitude;
+            if (typeof pos.coords.heading === 'number' && !Number.isNaN(pos.coords.heading)) {
+                updatePlayerHeadingUI(pos.coords.heading);
+            }
             const acc = typeof pos.coords.accuracy === 'number' ? Math.round(pos.coords.accuracy) : null;
             let delta = 0;
             let speedKmh = typeof pos.coords.speed === 'number' && pos.coords.speed >= 0 ? pos.coords.speed * 3.6 : 0;
@@ -923,10 +986,15 @@
                 if (delta >= 2) {
                     totalGpsDistanceMeters += delta;
                     if (speedKmh <= 0.2) speedKmh = (delta / dt) * 3.6;
+                    if (typeof pos.coords.heading !== 'number' || Number.isNaN(pos.coords.heading)) {
+                        lastBearingDeg = computeBearingDeg(previousGpsSample.lat, previousGpsSample.lon, lat, lon);
+                        updatePlayerHeadingUI(lastBearingDeg);
+                    }
                 }
             }
             previousGpsSample = { lat, lon, ts: nowMs };
             lastGpsCoords = { lat, lon };
+            updateAgentRadarPosition(lat, lon);
 
             const hudMove = document.getElementById('hud-movement');
             if (hudMove) {
@@ -944,11 +1012,12 @@
         }
 
         function useRealGPS() {
+            requestCompassPermission();
             if (!navigator.geolocation) return showToast("📍 GPS indisponible");
-            showToast("📡 Calibrage GPS...");
+            showToast("📡 Calibrage GPS & Boussole...");
             navigator.geolocation.getCurrentPosition(applyGpsPosition, () => showToast("📍 Active la localisation"));
             if (gpsWatchId === null) {
-                gpsWatchId = navigator.geolocation.watchPosition(applyGpsPosition, () => {}, { enableHighAccuracy: true, maximumAge: 3000, timeout: 10000 });
+                gpsWatchId = navigator.geolocation.watchPosition(applyGpsPosition, () => {}, { enableHighAccuracy: true, maximumAge: 1000, timeout: 10000 });
             }
         }
 
@@ -974,7 +1043,7 @@
                 'toggle-sunset': () => { forceSunsetMode = !forceSunsetMode; renderZombiesOnRadar(); },
                 'test-zombie-alarm': () => { forceSunsetMode = true; zombies[0].distanceMeters = 920; renderZombiesOnRadar(); triggerZombieT30Alert(true); },
                 'toggle-home-shield': () => { homeShieldActive = !homeShieldActive; updateDailyPointsUI(); renderZombiesOnRadar(); },
-                'add-step': () => { currentSteps = Math.min(targetSteps, currentSteps + 1); dailyStepsCount++; refreshDailyStepsUI(); document.getElementById('step-counter').innerText = `${currentSteps} / ${targetSteps} PAS`; syncValidateButton(); },
+                'add-step': () => { currentSteps = Math.min(targetSteps, currentSteps + 1); dailyStepsCount++; saveDailySteps(); refreshDailyStepsUI(); document.getElementById('step-counter').innerText = `${currentSteps} / ${targetSteps} PAS`; syncValidateButton(); },
                 'add-dex': () => { currentDex = Math.min(targetDex, currentDex + 1); document.getElementById('dex-counter').innerText = `${currentDex} / ${targetDex} RÉP`; syncValidateButton(); },
                 'complete-dex': () => { currentDex = targetDex; document.getElementById('dex-counter').innerText = `${currentDex} / ${targetDex} RÉP`; syncValidateButton(); },
                 'cam-photo': () => document.getElementById('photo-capture-input').click(),
