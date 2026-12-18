@@ -65,7 +65,7 @@
         }
         #gps-bg-map .leaflet-tile-pane {
             filter: invert(100%) hue-rotate(180deg) brightness(98%) contrast(112%) saturate(85%);
-            opacity: 0.62;
+            opacity: 0.65;
         }
         #gps-bg-map .leaflet-control-attribution {
             display: none;
@@ -76,6 +76,28 @@
         }
         .zombie-alarm-active {
             animation: zombie-alert-pulse 0.8s ease-in-out infinite;
+        }
+        @keyframes critical-timer-flash {
+            0%, 100% {
+                border-color: rgba(239, 68, 68, 0.95);
+                background-color: rgba(127, 29, 29, 0.45);
+                box-shadow: 0 0 16px rgba(239, 68, 68, 0.45);
+            }
+            50% {
+                border-color: rgba(252, 165, 165, 0.95);
+                background-color: rgba(220, 38, 38, 0.25);
+                box-shadow: 0 0 28px rgba(239, 68, 68, 0.85);
+            }
+        }
+        .timer-critical-flash {
+            animation: critical-timer-flash 0.7s ease-in-out infinite;
+        }
+        @keyframes shield-glow {
+            0%, 100% { filter: drop-shadow(0 0 5px rgba(52, 211, 153, 0.55)); }
+            50% { filter: drop-shadow(0 0 14px rgba(34, 211, 238, 0.9)); }
+        }
+        .shield-ring-glow {
+            animation: shield-glow 2.2s ease-in-out infinite;
         }
     </style>
 </head>
@@ -97,9 +119,9 @@
                     <span id="daily-steps-badge" class="text-[10px] font-mono-tech px-1.5 py-0.5 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 font-bold flex items-center gap-0.5">
                         👣 <span id="daily-steps-counter">0</span>
                     </span>
-                    <span id="points-badge" class="text-[10px] font-mono-tech px-1.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30 font-bold flex items-center gap-0.5">
+                    <button id="points-badge" data-action="open-defense-shop" type="button" class="text-[10px] font-mono-tech px-1.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/60 font-bold flex items-center gap-0.5 cursor-pointer touch-manipulation active:scale-95 transition" title="Ouvrir la boutique Défense">
                         ⭐ <span id="total-points">0</span>
-                    </span>
+                    </button>
                     <span id="streak-badge" class="text-[10px] font-mono-tech px-1.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-bold flex items-center gap-0.5">
                         ✅ <span id="completed-counter">0</span>
                     </span>
@@ -122,11 +144,11 @@
             </div>
 
             <!-- Panneau Défense du Domicile (visible en mode Maison) -->
-            <div id="home-defense-bar" class="bg-rose-950/35 border border-rose-500/30 rounded-xl px-2 py-1 space-y-1 text-[9.5px] font-mono-tech">
+            <div id="home-defense-bar" data-action="zombie-info" class="bg-rose-950/35 border border-rose-500/30 rounded-xl px-2 py-1 space-y-1 text-[9.5px] font-mono-tech cursor-pointer touch-manipulation">
                 <div class="flex items-center justify-between gap-1.5">
                     <div class="min-w-0">
-                        <div id="zombie-status-title" class="text-rose-300 font-bold truncate">☀️ JOUR : Zombies cachés (coucher du soleil)</div>
-                        <div id="home-shield-status" class="text-slate-300 truncate">🛡️ Bouclier : 0% (0/100 pts/jour)</div>
+                        <div id="zombie-status-title" class="text-rose-300 font-bold truncate">☀️ JOUR : Zombies cachés</div>
+                        <div id="home-shield-status" class="text-emerald-300 font-bold truncate">🛡️ Bouclier : 0%</div>
                     </div>
                     <div class="flex items-center gap-1 shrink-0">
                         <button id="btn-toggle-sunset" data-action="toggle-sunset" type="button" class="px-1.5 py-0.5 rounded-lg bg-slate-800 border border-amber-500/40 text-amber-300 font-bold cursor-pointer touch-manipulation" title="Simuler le coucher du soleil">
@@ -140,8 +162,8 @@
                         </button>
                     </div>
                 </div>
-                <div class="w-full h-1 bg-slate-900 rounded-full overflow-hidden border border-slate-800">
-                    <div id="home-shield-bar" class="h-full bg-gradient-to-r from-cyan-500 to-emerald-400 transition-all duration-300" style="width: 0%"></div>
+                <div class="w-full h-1.5 bg-slate-900 rounded-full overflow-hidden border border-slate-700">
+                    <div id="home-shield-bar" class="h-full bg-gradient-to-r from-cyan-400 to-emerald-400 transition-all duration-300" style="width: 0%"></div>
                 </div>
             </div>
 
@@ -192,9 +214,9 @@
         </header>
 
         <!-- Zone Radar + Carte GPS en transparence -->
-        <div id="radar-container" class="relative flex-1 w-full bg-[#050911] overflow-hidden flex items-center justify-center min-h-[275px]">
+        <div id="radar-container" class="relative flex-1 w-full bg-[#050911] overflow-hidden flex items-center justify-center min-h-[285px]">
             <div id="gps-bg-map" class="absolute inset-0 z-0 pointer-events-none" style="width:100%;height:100%;"></div>
-            <div class="absolute inset-0 z-[1] pointer-events-none bg-gradient-to-b from-[#050911]/35 via-transparent to-[#050911]/55"></div>
+            <div class="absolute inset-0 z-[1] pointer-events-none bg-gradient-to-b from-[#050911]/30 via-transparent to-[#050911]/50"></div>
             <div class="absolute inset-0 z-[2] opacity-15 pointer-events-none" style="background-image: linear-gradient(#10b981 1px, transparent 1px), linear-gradient(90deg, #10b981 1px, transparent 1px); background-size: 32px 32px;"></div>
 
             <!-- Bandeau Alarme Zombies <= 1 km -->
@@ -203,18 +225,20 @@
             </div>
 
             <!-- Radar rotatif -->
-            <svg viewBox="0 0 300 300" class="w-72 h-72 z-10 overflow-visible drop-shadow-[0_0_24px_rgba(16,185,129,0.32)]">
-                <circle id="home-shield-ring" cx="150" cy="150" r="50" fill="rgba(34,211,238,0.08)" stroke="#fbbf24" stroke-width="2" stroke-dasharray="8 4" />
-                <text id="home-shield-pct-label" x="150" y="25" text-anchor="middle" fill="#67e8f9" font-size="9" font-family="monospace" font-weight="bold">BOUCLIER : 0%</text>
-                <circle cx="150" cy="150" r="134" fill="rgba(16,185,129,0.09)" stroke="#10b981" stroke-width="1.8" stroke-opacity="0.6" stroke-dasharray="4 4" />
-                <circle cx="150" cy="150" r="88" fill="none" stroke="#10b981" stroke-width="1.2" stroke-opacity="0.38" />
-                <circle cx="150" cy="150" r="42" fill="none" stroke="#10b981" stroke-width="1.2" stroke-opacity="0.38" />
-                <line x1="16" y1="150" x2="284" y2="150" stroke="#10b981" stroke-width="1" stroke-opacity="0.28" />
-                <line x1="150" y1="16" x2="150" y2="284" stroke="#10b981" stroke-width="1" stroke-opacity="0.28" />
+            <svg viewBox="0 0 300 300" class="w-72 h-72 z-10 overflow-visible drop-shadow-[0_0_24px_rgba(16,185,129,0.35)]">
+                <!-- Bouclier bien visible -->
+                <circle id="home-shield-ring-outer" cx="150" cy="150" r="56" fill="none" stroke="rgba(52,211,153,0.3)" stroke-width="8" />
+                <circle id="home-shield-ring" cx="150" cy="150" r="56" fill="rgba(16,185,129,0.16)" stroke="#fbbf24" stroke-width="4" stroke-dasharray="10 5" class="shield-ring-glow" />
+
+                <circle cx="150" cy="150" r="134" fill="rgba(16,185,129,0.06)" stroke="#10b981" stroke-width="1.6" stroke-opacity="0.55" stroke-dasharray="4 4" />
+                <circle cx="150" cy="150" r="88" fill="none" stroke="#10b981" stroke-width="1.1" stroke-opacity="0.35" />
+                <circle cx="150" cy="150" r="42" fill="none" stroke="#10b981" stroke-width="1.1" stroke-opacity="0.35" />
+                <line x1="16" y1="150" x2="284" y2="150" stroke="#10b981" stroke-width="1" stroke-opacity="0.26" />
+                <line x1="150" y1="16" x2="150" y2="284" stroke="#10b981" stroke-width="1" stroke-opacity="0.26" />
 
                 <g class="radar-beam">
-                    <path d="M 150 150 L 150 16 A 134 134 0 0 1 266 83 Z" fill="#10b981" fill-opacity="0.34" />
-                    <line x1="150" y1="150" x2="150" y2="16" stroke="#6ee7b7" stroke-width="2.6" />
+                    <path d="M 150 150 L 150 16 A 134 134 0 0 1 266 83 Z" fill="#10b981" fill-opacity="0.32" />
+                    <line x1="150" y1="150" x2="150" y2="16" stroke="#6ee7b7" stroke-width="2.4" />
                 </g>
 
                 <g id="svg-squad" class="hidden">
@@ -223,6 +247,10 @@
                     <circle cx="85" cy="195" r="5" fill="#fbbf24" stroke="#ffffff" stroke-width="1.5" />
                     <text x="85" y="210" text-anchor="middle" fill="#fde68a" font-size="9" font-family="monospace">Sarah</text>
                 </g>
+
+                <!-- Soldats (proche du domicile dans le bouclier) & Drones (patrouille périmètre) -->
+                <g id="svg-soldiers"></g>
+                <g id="svg-drones"></g>
 
                 <g id="gps-crate-zone" transform="translate(215, 90)">
                     <circle id="gps-crate-radius" cx="0" cy="0" r="24" fill="rgba(251, 191, 36, 0.14)" stroke="#fbbf24" stroke-width="1.5" stroke-dasharray="3 3" />
@@ -251,9 +279,25 @@
                 </g>
             </svg>
 
+            <!-- Badge visible pourcentage du bouclier (en bas à gauche du radar) -->
+            <div id="radar-shield-pill" class="absolute bottom-2 left-2 z-20 bg-slate-950/85 border border-emerald-400/70 px-2.5 py-1 rounded-full text-[9.5px] font-mono-tech font-extrabold text-emerald-300 shadow-lg flex items-center gap-1.5">
+                <span id="radar-shield-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+                <span id="home-shield-pct-label">BOUCLIER : 0%</span>
+            </div>
+
+            <!-- Contrôles Zoom Carte GPS (en bas à droite du radar) -->
+            <div class="absolute bottom-2 right-2 z-20 flex items-center gap-1 pointer-events-auto">
+                <button id="btn-map-zoom-out" data-action="map-zoom-out" type="button" class="w-8 h-8 rounded-xl bg-slate-950/90 border border-slate-600 text-white font-mono-tech font-black text-base flex items-center justify-center active:scale-95 cursor-pointer touch-manipulation" title="Dézoomer">
+                    −
+                </button>
+                <button id="btn-map-zoom-in" data-action="map-zoom-in" type="button" class="w-8 h-8 rounded-xl bg-slate-950/90 border border-slate-600 text-white font-mono-tech font-black text-base flex items-center justify-center active:scale-95 cursor-pointer touch-manipulation" title="Zoomer">
+                    +
+                </button>
+            </div>
+
             <!-- HUD GPS & Boutons rapides -->
             <div class="absolute top-2 left-2 right-2 z-20 flex justify-between items-start gap-2 pointer-events-none">
-                <div class="bg-slate-950/80 border border-slate-800/80 px-2 py-1 rounded-xl text-[8.5px] font-mono-tech text-slate-300 max-w-[162px]">
+                <div class="bg-slate-950/80 border border-slate-800/80 px-2 py-1 rounded-xl text-[8.5px] font-mono-tech text-slate-300 max-w-[155px]">
                     <div id="hud-coords" class="text-emerald-400 truncate">MAISON • <span id="live-clock">--:--</span></div>
                     <div id="hud-movement" class="text-cyan-300 font-bold mt-0.5 truncate">📡 ATTENTE GPS</div>
                     <div id="hud-distance" class="text-slate-400 mt-0.5 truncate">ZONE ≤ 10m</div>
@@ -273,7 +317,7 @@
                 </div>
             </div>
 
-            <div id="mission-done-pill" class="hidden absolute bottom-2 left-1/2 -translate-x-1/2 z-20 bg-emerald-500/20 border border-emerald-400 text-emerald-300 px-3 py-1 rounded-full text-[11px] font-mono-tech font-bold flex items-center gap-1.5 shadow-lg">
+            <div id="mission-done-pill" class="hidden absolute bottom-11 left-1/2 -translate-x-1/2 z-20 bg-emerald-500/20 border border-emerald-400 text-emerald-300 px-3 py-1 rounded-full text-[11px] font-mono-tech font-bold flex items-center gap-1.5 shadow-lg">
                 <span>✅</span>
                 <span>MISSION EFFECTUÉE !</span>
             </div>
@@ -281,7 +325,7 @@
 
         <!-- Panneau mission -->
         <section class="relative z-30 bg-slate-900 border-t border-slate-800 p-3.5 space-y-2">
-            <div id="timer-box" class="bg-slate-950 border border-slate-800 rounded-2xl p-2.5 flex items-center justify-between">
+            <div id="timer-box" class="bg-slate-950 border border-slate-800 rounded-2xl p-2.5 flex items-center justify-between transition-colors">
                 <div>
                     <span class="text-[10px] font-mono-tech uppercase tracking-widest text-slate-400 block">Autodestruction dans</span>
                     <span id="countdown" class="font-mono-tech text-xl font-extrabold text-emerald-400 tracking-wider">00:08:00</span>
@@ -382,36 +426,104 @@
             </button>
         </section>
 
-        <!-- Modale Réglages Notifications -->
-        <div id="notif-modal" class="hidden absolute inset-0 z-50 bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-5">
-            <div class="w-full max-w-sm bg-slate-900 border border-slate-700 rounded-2xl p-4 space-y-3.5 shadow-2xl">
+        <!-- Modale Boutique Défense (ouverte via l'étoile jaune ⭐) -->
+        <div id="defense-shop-modal" class="hidden absolute inset-0 z-50 bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-4">
+            <div class="w-full max-w-sm bg-slate-900 border border-amber-500/40 rounded-2xl p-4 space-y-3 shadow-2xl">
                 <div class="flex items-center justify-between border-b border-slate-800 pb-2.5">
-                    <h3 class="font-mono-tech font-bold text-sm text-white">🔔 RÉGLAGES NOTIFICATIONS</h3>
-                    <button data-action="close-notif" type="button" class="text-slate-400 text-sm px-2 py-0.5 rounded-lg bg-slate-800 cursor-pointer touch-manipulation">✕</button>
-                </div>
-                <div class="flex items-center justify-between bg-slate-950/80 border border-slate-800 rounded-xl p-3">
                     <div>
-                        <div class="text-xs font-bold text-white">Notifications système</div>
-                        <div id="notif-permission-status" class="text-[10px] font-mono-tech text-cyan-300 mt-0.5">Prêt</div>
+                        <h3 class="font-mono-tech font-bold text-sm text-amber-300">⭐ DÉFENSE DU DOMICILE</h3>
+                        <p class="text-[10px] font-mono-tech text-slate-400 mt-0.5">Solde : <span id="shop-points-balance" class="text-amber-300 font-bold">0</span> pts étoiles</p>
                     </div>
-                    <button id="toggle-system-notif" data-action="toggle-notif" type="button" class="px-3 py-1.5 rounded-xl text-xs font-mono-tech font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 cursor-pointer touch-manipulation">ON</button>
+                    <button data-action="close-defense-shop" type="button" class="text-slate-400 text-sm px-2.5 py-1 rounded-lg bg-slate-800 cursor-pointer touch-manipulation">✕</button>
                 </div>
-                <div class="flex items-center justify-between bg-slate-950/80 border border-slate-800 rounded-xl p-3">
-                    <div>
-                        <div class="text-xs font-bold text-white">Vibreur téléphone</div>
-                        <div class="text-[10px] text-slate-400 mt-0.5">Vibre à l'arrivée et validation</div>
+
+                <!-- Soldats -->
+                <div class="bg-slate-950/90 border border-emerald-500/30 rounded-xl p-3 space-y-2">
+                    <div class="flex items-start justify-between gap-2">
+                        <div>
+                            <div class="text-xs font-bold text-emerald-300">🛡️ Soldats de garde</div>
+                            <div class="text-[10px] text-slate-300 mt-0.5 leading-snug">Déployés dans le bouclier proche du domicile pour empêcher les zombies d'attaquer la maison.</div>
+                        </div>
+                        <span class="shrink-0 text-[10px] font-mono-tech px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                            <span id="shop-soldiers-count">0</span>/6
+                        </span>
                     </div>
-                    <button id="toggle-vibrate" data-action="toggle-vibrate" type="button" class="px-3 py-1.5 rounded-xl text-xs font-mono-tech font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 cursor-pointer touch-manipulation">ON</button>
+                    <button id="btn-buy-soldier" data-action="buy-soldier" type="button" class="w-full py-2 rounded-lg bg-emerald-500/20 border border-emerald-400/50 text-emerald-200 font-mono-tech text-[11px] font-bold cursor-pointer touch-manipulation">
+                        ➕ Déployer 1 Soldat — ⭐ 150 pts
+                    </button>
                 </div>
-                <div class="flex items-center justify-between bg-slate-950/80 border border-slate-800 rounded-xl p-3">
-                    <div>
-                        <div class="text-xs font-bold text-white">Sons de mission</div>
-                        <div class="text-[10px] text-slate-400 mt-0.5">Bips d'alerte et confirmation</div>
+
+                <!-- Drones -->
+                <div class="bg-slate-950/90 border border-cyan-500/30 rounded-xl p-3 space-y-2">
+                    <div class="flex items-start justify-between gap-2">
+                        <div>
+                            <div class="text-xs font-bold text-cyan-300">🛸 Drones sentinelles</div>
+                            <div class="text-[10px] text-slate-300 mt-0.5 leading-snug">Patrouillent autour du périmètre extérieur du bouclier pour détecter les zombies avant qu'ils n'y pénètrent.</div>
+                        </div>
+                        <span class="shrink-0 text-[10px] font-mono-tech px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">
+                            <span id="shop-drones-count">0</span>/4
+                        </span>
                     </div>
-                    <button id="toggle-sound" data-action="toggle-sound" type="button" class="px-3 py-1.5 rounded-xl text-xs font-mono-tech font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 cursor-pointer touch-manipulation">ON</button>
+                    <button id="btn-buy-drone" data-action="buy-drone" type="button" class="w-full py-2 rounded-lg bg-cyan-500/20 border border-cyan-400/50 text-cyan-200 font-mono-tech text-[11px] font-bold cursor-pointer touch-manipulation">
+                        ➕ Déployer 1 Drone — ⭐ 250 pts
+                    </button>
                 </div>
-                <button data-action="test-notif" type="button" class="w-full py-2.5 rounded-xl bg-cyan-500/20 border border-cyan-400/40 text-cyan-300 font-mono-tech text-xs font-bold cursor-pointer touch-manipulation">
-                    🧪 Tester notification, vibreur & son
+
+                <!-- Électrification du bouclier -->
+                <div class="bg-slate-950/90 border border-amber-500/30 rounded-xl p-3 space-y-2">
+                    <div class="flex items-start justify-between gap-2">
+                        <div>
+                            <div class="text-xs font-bold text-amber-300">⚡ Électrification du bouclier</div>
+                            <div id="shop-shield-elec-desc" class="text-[10px] text-slate-300 mt-0.5 leading-snug">Votre bouclier n'est pas électrifié. Active un champ haute tension qui repousse les zombies.</div>
+                        </div>
+                        <span id="shop-shield-elec-badge" class="shrink-0 text-[10px] font-mono-tech px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">
+                            OFF
+                        </span>
+                    </div>
+                    <button id="btn-buy-electrify" data-action="buy-electrify" type="button" class="w-full py-2 rounded-lg bg-amber-500/20 border border-amber-400/50 text-amber-200 font-mono-tech text-[11px] font-bold cursor-pointer touch-manipulation">
+                        ⚡ Électrifier le bouclier — ⭐ 200 pts
+                    </button>
+                </div>
+
+                <!-- Béton armé (renforce le % du bouclier actuel) -->
+                <div class="bg-slate-950/90 border border-slate-600/60 rounded-xl p-3 space-y-2">
+                    <div class="flex items-start justify-between gap-2">
+                        <div>
+                            <div class="text-xs font-bold text-slate-200">🧱 Béton armé</div>
+                            <div class="text-[10px] text-slate-300 mt-0.5 leading-snug">Renforce la structure du bouclier en ajoutant <span class="text-emerald-300 font-bold">+25%</span> au pourcentage actuel.</div>
+                        </div>
+                        <span class="shrink-0 text-[10px] font-mono-tech px-2 py-0.5 rounded-full bg-slate-800 text-slate-200 border border-slate-600">
+                            <span id="shop-concrete-bonus">+0%</span>
+                        </span>
+                    </div>
+                    <button id="btn-buy-concrete" data-action="buy-concrete" type="button" class="w-full py-2 rounded-lg bg-slate-700/60 border border-slate-400/50 text-white font-mono-tech text-[11px] font-bold cursor-pointer touch-manipulation">
+                        🧱 Renforcer (+25% bouclier) — ⭐ 180 pts
+                    </button>
+                </div>
+
+                <div class="text-[9.5px] font-mono-tech text-slate-400 text-center">
+                    Les unités et améliorations apparaissent immédiatement sur le radar.
+                </div>
+            </div>
+        </div>
+
+        <!-- Modale Alerte Zone Rouge Zombies -->
+        <div id="zombie-info-modal" class="hidden absolute inset-0 z-50 bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-4">
+            <div class="w-full max-w-sm bg-slate-900 border border-rose-500/60 rounded-2xl p-4 space-y-3 shadow-2xl">
+                <div class="flex items-center justify-between border-b border-rose-500/30 pb-2.5">
+                    <h3 class="font-mono-tech font-bold text-sm text-rose-300">🚨 ATTENTION : ZONE ZOMBIES</h3>
+                    <button data-action="close-zombie-info" type="button" class="text-slate-400 text-sm px-2.5 py-1 rounded-lg bg-slate-800 cursor-pointer touch-manipulation">✕</button>
+                </div>
+                <p class="text-xs text-slate-200 leading-relaxed">
+                    À la tombée du soleil, les zombies sont de sortie jusqu'au lever du soleil.
+                    Achetez des <span class="text-emerald-300 font-bold">soldats</span> pour protéger votre domicile,
+                    ou des <span class="text-cyan-300 font-bold">drones</span> afin de protéger votre zone !
+                </p>
+                <div class="bg-amber-500/15 border border-amber-400/40 rounded-xl px-3 py-2 text-[11px] font-mono-tech text-amber-200 text-center">
+                    Cliquez sur <strong>l'étoile jaune ⭐</strong> en haut pour ouvrir la boutique.
+                </div>
+                <button data-action="open-shop-from-zombie-info" type="button" class="w-full py-2.5 rounded-xl bg-amber-400 text-slate-950 font-extrabold text-xs cursor-pointer touch-manipulation">
+                    ⭐ Ouvrir la boutique Défense
                 </button>
             </div>
         </div>
@@ -450,6 +562,14 @@
     <script>
         const alertSettings = { systemNotif: true, vibrate: true, sound: true };
         const PROXIMITY_TRIGGER_METERS = 10;
+        const SOLDIER_COST = 150;
+        const MAX_SOLDIERS = 6;
+        const DRONE_COST = 250;
+        const MAX_DRONES = 4;
+        const ELECTRIFY_COST = 200;
+        const CONCRETE_COST = 180;
+        const CONCRETE_BONUS_STEP = 25;
+        const MAX_CONCRETE_BONUS = 100;
 
         const HOME_MISSIONS = [
             { type: "media", preferredCapture: "video", tag: "🧊 OPÉRATION FRIGO", xp: "+220 XP", minutes: 8, buildTitle: (h) => `À ${h}, ouvre le frigo et sors un aliment en filmant la scène.`, sub: "Filme la sortie d'un produit." },
@@ -512,8 +632,17 @@
         let dailyStepsDateKey = '';
         let playerHeadingDeg = 0;
         let homeShieldActive = false;
+        let shieldElectrified = false;
+        let shieldConcreteBonus = 0;
         let homeShieldCost = 100;
         let forceSunsetMode = false;
+        let deployedSoldiers = 0;
+        let deployedDrones = 0;
+        let droneAngleDeg = 0;
+        let droneLoopInterval = null;
+        let lastDroneAlertTs = 0;
+        let currentShieldRadius = 56;
+
         let zombies = [
             { id: 'Z1', angleDeg: 25, distanceMeters: 2150, speedMps: 4.5 },
             { id: 'Z2', angleDeg: 145, distanceMeters: 1620, speedMps: 3.8 },
@@ -595,6 +724,34 @@
             } catch (e) {}
         }
 
+        function saveDefenses() {
+            try {
+                localStorage.setItem('mission_defenses_v1', JSON.stringify({
+                    soldiers: deployedSoldiers,
+                    drones: deployedDrones,
+                    electrified: shieldElectrified,
+                    concreteBonus: shieldConcreteBonus
+                }));
+            } catch (e) {}
+        }
+
+        function loadDefenses() {
+            try {
+                const raw = localStorage.getItem('mission_defenses_v1');
+                if (raw) {
+                    const d = JSON.parse(raw);
+                    if (typeof d.soldiers === 'number') deployedSoldiers = Math.max(0, Math.min(MAX_SOLDIERS, d.soldiers));
+                    if (typeof d.drones === 'number') deployedDrones = Math.max(0, Math.min(MAX_DRONES, d.drones));
+                    if (typeof d.electrified === 'boolean') shieldElectrified = d.electrified;
+                    if (typeof d.concreteBonus === 'number') shieldConcreteBonus = Math.max(0, Math.min(MAX_CONCRETE_BONUS, d.concreteBonus));
+                    if (shieldElectrified) homeShieldActive = true;
+                }
+            } catch (e) {}
+            renderDefenseUnitsOnRadar();
+            updateDefenseShopUI();
+            updateDailyPointsUI();
+        }
+
         function saveProgress() {
             try {
                 localStorage.setItem('mission_total_points_v1', String(totalPoints));
@@ -611,6 +768,7 @@
             saveDailyPoints();
             updateScoreUI();
             updateDailyPointsUI();
+            updateDefenseShopUI();
         }
 
         function isAfterSunset() {
@@ -636,25 +794,43 @@
             const shieldStatus = document.getElementById('home-shield-status');
             const shieldBtn = document.getElementById('btn-activate-shield');
             const shieldRing = document.getElementById('home-shield-ring');
+            const shieldRingOuter = document.getElementById('home-shield-ring-outer');
             const shieldBar = document.getElementById('home-shield-bar');
             const shieldPctLbl = document.getElementById('home-shield-pct-label');
+            const shieldDot = document.getElementById('radar-shield-dot');
+            const shieldPill = document.getElementById('radar-shield-pill');
 
-            const pct = Math.max(0, Math.min(100, Math.round((dailyPointsEarned / homeShieldCost) * 100)));
-            const radius = 50 + (pct / 100) * 90;
+            const pct = Math.max(0, Math.min(100, Math.round((dailyPointsEarned / homeShieldCost) * 100) + shieldConcreteBonus));
+            const radius = 52 + (pct / 100) * 68;
+            currentShieldRadius = radius;
 
+            const strokeCol = homeShieldActive ? '#34d399' : (pct >= 100 ? '#22d3ee' : '#fbbf24');
+            const fillCol = homeShieldActive ? 'rgba(52,211,153,0.20)' : (pct >= 100 ? 'rgba(34,211,238,0.16)' : 'rgba(251,191,36,0.12)');
+            const outerCol = homeShieldActive ? 'rgba(52,211,153,0.38)' : (pct >= 100 ? 'rgba(34,211,238,0.32)' : 'rgba(251,191,36,0.22)');
+
+            if (shieldRingOuter) {
+                shieldRingOuter.setAttribute('r', (radius + 2).toFixed(1));
+                shieldRingOuter.setAttribute('stroke', outerCol);
+            }
             if (shieldRing) {
                 shieldRing.setAttribute('r', radius.toFixed(1));
-                shieldRing.setAttribute('stroke', homeShieldActive ? '#34d399' : (pct >= 100 ? '#22d3ee' : '#fbbf24'));
-                shieldRing.setAttribute('fill', homeShieldActive ? 'rgba(52,211,153,0.14)' : 'rgba(34,211,238,0.08)');
-                shieldRing.setAttribute('stroke-width', homeShieldActive ? '3' : '2');
+                shieldRing.setAttribute('stroke', strokeCol);
+                shieldRing.setAttribute('fill', fillCol);
+                shieldRing.setAttribute('stroke-width', homeShieldActive ? '4.5' : '3.5');
             }
             if (shieldBar) shieldBar.style.width = `${pct}%`;
             if (shieldPctLbl) shieldPctLbl.textContent = homeShieldActive ? `BOUCLIER ACTIF • ${pct}%` : `BOUCLIER : ${pct}%`;
+            if (shieldDot) {
+                shieldDot.className = `w-2 h-2 rounded-full ${homeShieldActive ? 'bg-emerald-400 animate-pulse' : (pct >= 100 ? 'bg-cyan-400' : 'bg-amber-400')}`;
+            }
+            if (shieldPill) {
+                shieldPill.className = `absolute bottom-2 left-2 z-20 bg-slate-950/90 border px-2.5 py-1 rounded-full text-[9.5px] font-mono-tech font-extrabold shadow-lg flex items-center gap-1.5 ${homeShieldActive ? 'border-emerald-400 text-emerald-300' : (pct >= 100 ? 'border-cyan-400 text-cyan-200' : 'border-amber-400/80 text-amber-200')}`;
+            }
 
             if (shieldStatus) {
                 shieldStatus.innerText = homeShieldActive
-                    ? `🛡️ Protection nuit : ACTIVE (${pct}%)`
-                    : `🛡️ Bouclier : ${pct}% (${dailyPointsEarned}/${homeShieldCost} pts/j)`;
+                    ? `🛡️ Bouclier ACTIF : ${pct}%`
+                    : `🛡️ Bouclier : ${pct}%`;
             }
             if (shieldBtn) {
                 shieldBtn.innerText = homeShieldActive ? '🛡️ Active' : '🛡️ Activer';
@@ -662,13 +838,241 @@
                     ? 'px-1.5 py-0.5 rounded-lg bg-emerald-500/25 border border-emerald-400 text-emerald-200 font-bold cursor-pointer touch-manipulation'
                     : 'px-1.5 py-0.5 rounded-lg bg-cyan-500/20 border border-cyan-400/50 text-cyan-200 font-bold cursor-pointer touch-manipulation';
             }
+            renderDefenseUnitsOnRadar();
+        }
+
+        function renderDefenseUnitsOnRadar() {
+            const sg = document.getElementById('svg-soldiers');
+            const dg = document.getElementById('svg-drones');
+
+            if (sg) {
+                if (currentZone !== 'maison' || deployedSoldiers <= 0) {
+                    sg.innerHTML = '';
+                } else {
+                    const soldierRadius = Math.max(24, Math.min(44, currentShieldRadius * 0.45));
+                    let markup = '';
+                    for (let i = 0; i < deployedSoldiers; i++) {
+                        const angle = (i * (360 / deployedSoldiers) - 90) * Math.PI / 180;
+                        const sx = 150 + Math.cos(angle) * soldierRadius;
+                        const sy = 150 + Math.sin(angle) * soldierRadius;
+                        markup += `
+                            <g transform="translate(${sx.toFixed(1)}, ${sy.toFixed(1)})">
+                                <circle cx="0" cy="0" r="8" fill="rgba(16,185,129,0.28)" stroke="#34d399" stroke-width="1.2" />
+                                <text x="0" y="3.5" text-anchor="middle" font-size="9">🪖</text>
+                            </g>
+                        `;
+                    }
+                    sg.innerHTML = markup;
+                }
+            }
+
+            if (dg) {
+                if (currentZone !== 'maison' || deployedDrones <= 0) {
+                    dg.innerHTML = '';
+                } else {
+                    const droneRadius = Math.min(132, currentShieldRadius + 16);
+                    let markup = '';
+                    for (let i = 0; i < deployedDrones; i++) {
+                        const angle = ((droneAngleDeg + i * (360 / deployedDrones)) % 360) * Math.PI / 180;
+                        const dx = 150 + Math.cos(angle) * droneRadius;
+                        const dy = 150 + Math.sin(angle) * droneRadius;
+                        markup += `
+                            <g transform="translate(${dx.toFixed(1)}, ${dy.toFixed(1)})">
+                                <circle cx="0" cy="0" r="10" fill="rgba(34,211,238,0.18)" stroke="#22d3ee" stroke-width="1" stroke-dasharray="2 2" />
+                                <text x="0" y="3.5" text-anchor="middle" font-size="10">🛸</text>
+                            </g>
+                        `;
+                    }
+                    dg.innerHTML = markup;
+                }
+            }
+        }
+
+        function startDroneLoop() {
+            clearInterval(droneLoopInterval);
+            droneLoopInterval = setInterval(() => {
+                if (deployedDrones <= 0 || currentZone !== 'maison') return;
+                droneAngleDeg = (droneAngleDeg + 4) % 360;
+                renderDefenseUnitsOnRadar();
+                if (isAfterSunset()) {
+                    const approaching = zombies.find((z) => z.distanceMeters <= 1800 && z.distanceMeters > 1000);
+                    if (approaching && Date.now() - lastDroneAlertTs > 15000) {
+                        lastDroneAlertTs = Date.now();
+                        showToast(`🛸 Drone : zombie détecté à ${(approaching.distanceMeters / 1000).toFixed(2)} km !`);
+                    }
+                }
+            }, 120);
+        }
+
+        function toggleDefenseShop(open) {
+            const modal = document.getElementById('defense-shop-modal');
+            if (!modal) return;
+            updateDefenseShopUI();
+            modal.classList.toggle('hidden', !open);
+        }
+
+        function updateDefenseShopUI() {
+            const bal = document.getElementById('shop-points-balance');
+            const sc = document.getElementById('shop-soldiers-count');
+            const dc = document.getElementById('shop-drones-count');
+            const bs = document.getElementById('btn-buy-soldier');
+            const bd = document.getElementById('btn-buy-drone');
+            const eb = document.getElementById('shop-shield-elec-badge');
+            const ed = document.getElementById('shop-shield-elec-desc');
+            const be = document.getElementById('btn-buy-electrify');
+            const cb = document.getElementById('shop-concrete-bonus');
+            const bc = document.getElementById('btn-buy-concrete');
+
+            if (bal) bal.innerText = Math.max(0, totalPoints);
+            if (sc) sc.innerText = deployedSoldiers;
+            if (dc) dc.innerText = deployedDrones;
+            if (cb) cb.innerText = `+${shieldConcreteBonus}%`;
+            if (eb) {
+                eb.innerText = shieldElectrified ? 'ACTIF' : 'OFF';
+                eb.className = shieldElectrified
+                    ? 'shrink-0 text-[10px] font-mono-tech px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/50'
+                    : 'shrink-0 text-[10px] font-mono-tech px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30';
+            }
+            if (ed) {
+                ed.innerText = shieldElectrified
+                    ? 'Bouclier électrifié : les zombies sont repoussés automatiquement la nuit.'
+                    : "Votre bouclier n'est pas électrifié. Active un champ haute tension qui repousse les zombies.";
+            }
+            if (be) {
+                if (shieldElectrified) {
+                    be.innerText = '✅ Bouclier déjà électrifié';
+                    be.className = 'w-full py-2 rounded-lg bg-slate-800 border border-slate-700 text-emerald-300 font-mono-tech text-[11px] font-bold cursor-not-allowed';
+                } else {
+                    be.innerText = `⚡ Électrifier le bouclier — ⭐ ${ELECTRIFY_COST} pts`;
+                    be.className = totalPoints >= ELECTRIFY_COST
+                        ? 'w-full py-2 rounded-lg bg-amber-500/25 border border-amber-400/60 text-amber-200 font-mono-tech text-[11px] font-bold cursor-pointer touch-manipulation'
+                        : 'w-full py-2 rounded-lg bg-slate-800/70 border border-slate-700 text-slate-400 font-mono-tech text-[11px] font-bold cursor-pointer touch-manipulation';
+                }
+            }
+            if (bc) {
+                if (shieldConcreteBonus >= MAX_CONCRETE_BONUS) {
+                    bc.innerText = '✅ Renfort béton au maximum (+100%)';
+                    bc.className = 'w-full py-2 rounded-lg bg-slate-800 border border-slate-700 text-slate-400 font-mono-tech text-[11px] font-bold cursor-not-allowed';
+                } else {
+                    bc.innerText = `🧱 Renforcer (+${CONCRETE_BONUS_STEP}% bouclier) — ⭐ ${CONCRETE_COST} pts`;
+                    bc.className = totalPoints >= CONCRETE_COST
+                        ? 'w-full py-2 rounded-lg bg-slate-700 border border-slate-300/60 text-white font-mono-tech text-[11px] font-bold cursor-pointer touch-manipulation'
+                        : 'w-full py-2 rounded-lg bg-slate-800/70 border border-slate-700 text-slate-400 font-mono-tech text-[11px] font-bold cursor-pointer touch-manipulation';
+                }
+            }
+            if (bd) {
+                if (deployedDrones >= MAX_DRONES) {
+                    bd.innerText = '✅ Flotte complète (4/4)';
+                    bd.className = 'w-full py-2 rounded-lg bg-slate-800 border border-slate-700 text-slate-400 font-mono-tech text-[11px] font-bold cursor-not-allowed';
+                } else {
+                    bd.innerText = `➕ Déployer 1 Drone — ⭐ ${DRONE_COST} pts`;
+                    bd.className = totalPoints >= DRONE_COST
+                        ? 'w-full py-2 rounded-lg bg-cyan-500/25 border border-cyan-400/60 text-cyan-200 font-mono-tech text-[11px] font-bold cursor-pointer touch-manipulation'
+                        : 'w-full py-2 rounded-lg bg-slate-800/70 border border-slate-700 text-slate-400 font-mono-tech text-[11px] font-bold cursor-pointer touch-manipulation';
+                }
+            }
+        }
+
+        function buySoldier() {
+            if (deployedSoldiers >= MAX_SOLDIERS) {
+                showToast('🪖 Escouade déjà complète (6/6)');
+                return;
+            }
+            if (totalPoints < SOLDIER_COST) {
+                showToast(`⭐ Pas assez de points (${totalPoints}/${SOLDIER_COST})`);
+                playBeep(300, 0.12);
+                return;
+            }
+            totalPoints -= SOLDIER_COST;
+            deployedSoldiers++;
+            saveProgress();
+            saveDefenses();
+            updateScoreUI();
+            updateDefenseShopUI();
+            renderDefenseUnitsOnRadar();
+            playBeep(880, 0.14);
+            triggerVibration([90, 50, 120]);
+            showToast(`🪖 Soldat déployé ! (${deployedSoldiers}/${MAX_SOLDIERS})`);
+        }
+
+        function buyDrone() {
+            if (deployedDrones >= MAX_DRONES) {
+                showToast('🛸 Flotte de drones complète (4/4)');
+                return;
+            }
+            if (totalPoints < DRONE_COST) {
+                showToast(`⭐ Pas assez de points (${totalPoints}/${DRONE_COST})`);
+                playBeep(300, 0.12);
+                return;
+            }
+            totalPoints -= DRONE_COST;
+            deployedDrones++;
+            saveProgress();
+            saveDefenses();
+            updateScoreUI();
+            updateDefenseShopUI();
+            renderDefenseUnitsOnRadar();
+            playBeep(960, 0.16);
+            triggerVibration([80, 40, 160]);
+            showToast(`🛸 Drone déployé en patrouille ! (${deployedDrones}/${MAX_DRONES})`);
+        }
+
+        function buyShieldElectrification() {
+            if (shieldElectrified) {
+                showToast('⚡ Le bouclier est déjà électrifié !');
+                return;
+            }
+            if (totalPoints < ELECTRIFY_COST) {
+                showToast(`⭐ Pas assez de points (${totalPoints}/${ELECTRIFY_COST})`);
+                playBeep(300, 0.12);
+                return;
+            }
+            totalPoints -= ELECTRIFY_COST;
+            shieldElectrified = true;
+            homeShieldActive = true;
+            saveProgress();
+            saveDefenses();
+            updateScoreUI();
+            updateDailyPointsUI();
+            updateDefenseShopUI();
+            playBeep(1020, 0.18);
+            triggerVibration([100, 50, 140]);
+            showToast('⚡ Bouclier électrifié et activé !');
+        }
+
+        function buyConcreteReinforcement() {
+            if (shieldConcreteBonus >= MAX_CONCRETE_BONUS) {
+                showToast('🧱 Béton armé déjà au maximum (+100%)');
+                return;
+            }
+            if (totalPoints < CONCRETE_COST) {
+                showToast(`⭐ Pas assez de points (${totalPoints}/${CONCRETE_COST})`);
+                playBeep(300, 0.12);
+                return;
+            }
+            totalPoints -= CONCRETE_COST;
+            shieldConcreteBonus = Math.min(MAX_CONCRETE_BONUS, shieldConcreteBonus + CONCRETE_BONUS_STEP);
+            saveProgress();
+            saveDefenses();
+            updateScoreUI();
+            updateDailyPointsUI();
+            updateDefenseShopUI();
+            playBeep(760, 0.14);
+            triggerVibration([120, 60, 120]);
+            showToast(`🧱 Bouclier renforcé ! (+${CONCRETE_BONUS_STEP}% béton armé)`);
+        }
+
+        function toggleZombieInfoModal(open) {
+            const modal = document.getElementById('zombie-info-modal');
+            if (!modal) return;
+            modal.classList.toggle('hidden', !open);
         }
 
         function toggleHomeShield() {
             if (homeShieldActive) {
                 homeShieldActive = false;
                 updateDailyPointsUI();
-                showToast('🛡️ Protection nocturne désactivée');
+                showToast('🛡️ Protection de nuit DÉSACTIVÉE');
                 return;
             }
             if (dailyPointsEarned < homeShieldCost) {
@@ -713,8 +1117,15 @@
                 const zy = 150 + Math.sin(rad) * r;
                 const isDanger = z.distanceMeters <= 1000;
                 const color = isDanger ? '#ef4444' : '#fb923c';
+                const pushedBack = homeShieldActive || shieldElectrified || deployedSoldiers >= 3;
+                // Flèche indiquant le sens de déplacement (vers le domicile ou repoussé vers l'extérieur)
+                const moveDeg = pushedBack ? z.angleDeg : (z.angleDeg + 180) % 360;
                 markup += `
                     <g transform="translate(${zx.toFixed(1)}, ${zy.toFixed(1)})">
+                        <g transform="rotate(${moveDeg.toFixed(1)})">
+                            <line x1="0" y1="-10" x2="0" y2="-20" stroke="${color}" stroke-width="2" stroke-linecap="round" />
+                            <path d="M 0 -23 L -4 -17 L 4 -17 Z" fill="${color}" />
+                        </g>
                         <circle cx="0" cy="0" r="${isDanger ? 10 : 7}" fill="${color}" fill-opacity="0.28" stroke="${color}" stroke-width="1.4" />
                         <text x="0" y="3.5" text-anchor="middle" font-size="9">🧟</text>
                         <text x="0" y="16" text-anchor="middle" fill="${color}" font-size="7.5" font-family="monospace">${(z.distanceMeters / 1000).toFixed(2)}km</text>
@@ -774,11 +1185,13 @@
                     return;
                 }
                 let anyUnder1Km = false;
+                const defensePush = (homeShieldActive ? 2.5 : 0) + (deployedSoldiers * 0.45) + (deployedDrones * 0.25);
                 zombies.forEach((z) => {
-                    if (homeShieldActive) {
-                        z.distanceMeters = Math.min(2500, z.distanceMeters + z.speedMps * 2);
+                    if (homeShieldActive || deployedSoldiers >= 3) {
+                        z.distanceMeters = Math.min(2500, z.distanceMeters + z.speedMps * Math.max(0.8, defensePush - 0.5));
                     } else {
-                        z.distanceMeters = Math.max(120, z.distanceMeters - z.speedMps * 2.2);
+                        const netSpeed = Math.max(0.6, z.speedMps - (deployedSoldiers * 0.5));
+                        z.distanceMeters = Math.max(120, z.distanceMeters - netSpeed * 2);
                     }
                     if (z.distanceMeters <= 1000) anyUnder1Km = true;
                 });
@@ -934,6 +1347,7 @@
             const homeDefBar = document.getElementById('home-defense-bar');
             if (homeDefBar) homeDefBar.classList.toggle('hidden', zone !== 'maison');
             renderZombiesOnRadar();
+            renderDefenseUnitsOnRadar();
 
             if (zone === 'maison') {
                 bM.className = "py-1 rounded-lg text-[10px] font-bold tracking-wide uppercase transition bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 cursor-pointer touch-manipulation";
@@ -1215,11 +1629,16 @@
             const mins = String(Math.floor(timeLeft / 60)).padStart(2, '0');
             const secs = String(timeLeft % 60).padStart(2, '0');
             const el = document.getElementById('countdown');
+            const box = document.getElementById('timer-box');
             if (!el) return;
             el.innerText = `00:${mins}:${secs}`;
-            el.className = timeLeft <= 20
-                ? "font-mono-tech text-xl font-extrabold text-red-500 tracking-wider animate-pulse"
-                : "font-mono-tech text-xl font-extrabold text-emerald-400 tracking-wider";
+            if (timeLeft <= 60) {
+                el.className = "font-mono-tech text-xl font-extrabold text-red-400 tracking-wider animate-pulse";
+                if (box) box.className = "bg-slate-950 border rounded-2xl p-2.5 flex items-center justify-between timer-critical-flash";
+            } else {
+                el.className = "font-mono-tech text-xl font-extrabold text-emerald-400 tracking-wider";
+                if (box) box.className = "bg-slate-950 border border-slate-800 rounded-2xl p-2.5 flex items-center justify-between transition-colors";
+            }
         }
 
         function updateCrateRadarUI() {
@@ -1295,6 +1714,16 @@
             return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
         }
 
+        function zoomTacticalMap(delta) {
+            if (!tacticalMap) {
+                showToast("📡 Carte en cours de chargement...");
+                return;
+            }
+            const next = Math.max(12, Math.min(19, tacticalMap.getZoom() + delta));
+            tacticalMap.setZoom(next);
+            playBeep(delta > 0 ? 740 : 540, 0.05);
+        }
+
         function syncTacticalBackgroundMap() {
             if (typeof L === 'undefined') return;
             const centerLat = lastGpsCoords ? lastGpsCoords.lat : 45.6484;
@@ -1310,7 +1739,7 @@
             }
 
             if (!tacticalMap) {
-                tacticalMap = L.map('gps-bg-map', { zoomControl: false, attributionControl: false, dragging: false, scrollWheelZoom: false }).setView([centerLat, centerLon], 16);
+                tacticalMap = L.map('gps-bg-map', { zoomControl: false, attributionControl: false, dragging: true, scrollWheelZoom: true, touchZoom: true }).setView([centerLat, centerLon], 16);
                 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(tacticalMap);
                 agentMapMarker = L.circleMarker([centerLat, centerLon], { radius: 6, color: '#22d3ee', fillColor: '#22d3ee', fillOpacity: 0.95 }).addTo(tacticalMap);
                 crateMapMarker = L.circleMarker([gpsCrate.lat, gpsCrate.lon], { radius: 6, color: '#fbbf24', fillColor: '#f59e0b', fillOpacity: 0.9 }).addTo(tacticalMap);
@@ -1465,6 +1894,20 @@
                 case 'share-quest': shareSocialQuestLink(); break;
                 case 'open-notif': toggleNotifModal(true); break;
                 case 'close-notif': toggleNotifModal(false); break;
+                case 'open-defense-shop': toggleDefenseShop(true); break;
+                case 'close-defense-shop': toggleDefenseShop(false); break;
+                case 'buy-soldier': buySoldier(); break;
+                case 'buy-drone': buyDrone(); break;
+                case 'buy-electrify': buyShieldElectrification(); break;
+                case 'buy-concrete': buyConcreteReinforcement(); break;
+                case 'zombie-info': toggleZombieInfoModal(true); break;
+                case 'close-zombie-info': toggleZombieInfoModal(false); break;
+                case 'open-shop-from-zombie-info':
+                    toggleZombieInfoModal(false);
+                    toggleDefenseShop(true);
+                    break;
+                case 'map-zoom-in': zoomTacticalMap(1); break;
+                case 'map-zoom-out': zoomTacticalMap(-1); break;
                 case 'toggle-notif': toggleSystemNotifications(); break;
                 case 'toggle-vibrate': toggleSetting('vibrate'); break;
                 case 'toggle-sound': toggleSetting('sound'); break;
@@ -1511,6 +1954,7 @@
             try {
                 loadDailySteps();
                 loadProgress();
+                loadDefenses();
                 updateLiveClock();
                 setInterval(updateLiveClock, 15000);
                 updateCrateRadarUI();
@@ -1523,6 +1967,7 @@
                 }, 300);
                 renderZombiesOnRadar();
                 startZombieLoop();
+                startDroneLoop();
                 useRealGPS();
             } catch (err) {
                 console.error('Erreur initApp:', err);
