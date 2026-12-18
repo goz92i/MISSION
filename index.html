@@ -8,8 +8,8 @@
     <meta name="mobile-web-app-capable" content="yes">
     <title>MISSION</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
     <style>
         html, body {
@@ -19,7 +19,6 @@
             margin: 0;
             padding: 0;
             width: 100%;
-            height: 100%;
             min-height: 100dvh;
             max-width: 100vw;
             overflow-x: hidden;
@@ -84,7 +83,7 @@
 
     <div id="app-frame" class="relative w-full max-w-md mx-auto min-h-[100dvh] bg-slate-900 overflow-x-hidden flex flex-col justify-between">
         
-        <!-- Barre supérieure ultra-fine (plus de gros bandeau gris) -->
+        <!-- Barre supérieure compacte -->
         <header class="sticky top-0 z-40 pointer-events-auto bg-[#060a12]/90 backdrop-blur-md border-b border-slate-800/70 px-2.5 pt-1.5 pb-1.5 space-y-1.5">
             <div class="flex items-center justify-between gap-1.5">
                 <div class="flex items-center gap-1.5 shrink-0">
@@ -107,18 +106,21 @@
                 </div>
             </div>
 
-            <!-- Ligne compacte Niveau / Points du jour / Pas -->
+            <!-- Ligne Niveau / Bonus / Points du jour / Pas -->
             <div class="flex items-center justify-between gap-2 px-1 text-[9.5px] font-mono-tech">
                 <div class="flex items-center gap-1.5 min-w-0">
                     <button id="player-level-badge" data-action="level-info" type="button" class="shrink-0 px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 font-bold active:scale-95 transition cursor-pointer touch-manipulation">
                         NIV. 1
                     </button>
+                    <span id="bonus-status-label" class="text-emerald-300 shrink-0 font-bold">
+                        ⚡ +0 pts • x1.0
+                    </span>
                     <span id="daily-points-label" class="text-amber-300 truncate font-bold">
-                        🔥 +<span id="daily-points-counter">0</span> pts/jour
+                        🔥 +<span id="daily-points-counter">0</span>/j
                     </span>
                 </div>
                 <button id="daily-steps-summary-btn" data-action="steps-recap" type="button" class="text-cyan-300 shrink-0 text-right underline decoration-cyan-500/40 cursor-pointer touch-manipulation">
-                    <span id="daily-steps-inline">0</span> pas aujourd'hui
+                    <span id="daily-steps-inline">0</span> pas/j
                 </button>
             </div>
 
@@ -171,7 +173,7 @@
 
             <!-- Bandeau d'information contextuelle sur l'onglet sélectionné -->
             <div id="tab-info-banner" class="bg-cyan-950/50 border border-cyan-500/35 rounded-lg px-2 py-1 flex items-center justify-between gap-2 text-[9.5px] font-mono-tech text-cyan-200">
-                <span id="tab-info-text" class="truncate">ℹ️ Maison : protège ton domicile la nuit contre les zombies avec tes points.</span>
+                <span id="tab-info-text" class="truncate">ℹ️ Maison : missions intérieures uniques & défense nocturne du domicile.</span>
                 <button data-action="close-tab-info" type="button" class="text-cyan-300/80 hover:text-white shrink-0 font-bold cursor-pointer touch-manipulation">✕</button>
             </div>
 
@@ -205,7 +207,7 @@
 
             <!-- Radar rotatif -->
             <svg viewBox="0 0 300 300" class="w-72 h-72 z-10 overflow-visible drop-shadow-[0_0_24px_rgba(16,185,129,0.32)]">
-                <!-- Bouclier de protection du domicile (évolue selon les points gagnés) -->
+                <!-- Bouclier de protection du domicile -->
                 <circle id="home-shield-ring" cx="150" cy="150" r="55" fill="rgba(34,211,238,0.08)" stroke="#22d3ee" stroke-width="2.5" stroke-dasharray="8 4" />
                 <text id="home-shield-pct-label" x="150" y="25" text-anchor="middle" fill="#67e8f9" font-size="9" font-family="monospace" font-weight="bold">BOUCLIER : 0%</text>
                 <circle cx="150" cy="150" r="134" fill="rgba(16,185,129,0.09)" stroke="#10b981" stroke-width="1.8" stroke-opacity="0.6" stroke-dasharray="4 4" />
@@ -226,6 +228,7 @@
                     <text x="85" y="210" text-anchor="middle" fill="#fde68a" font-size="9" font-family="monospace">Sarah</text>
                 </g>
 
+                <!-- Coffre GPS -->
                 <g id="gps-crate-zone" transform="translate(215, 90)">
                     <circle id="gps-crate-radius" cx="0" cy="0" r="24" fill="rgba(251, 191, 36, 0.14)" stroke="#fbbf24" stroke-width="1.5" stroke-dasharray="3 3" />
                     <circle cx="0" cy="0" r="9" fill="rgba(245, 158, 11, 0.35)" />
@@ -234,6 +237,7 @@
                     <text id="gps-crate-label" x="0" y="35" text-anchor="middle" fill="#fcd34d" font-size="8.5" font-family="monospace">COFFRE • 18m</text>
                 </g>
 
+                <!-- Bombe à désactiver -->
                 <g id="gps-bomb-zone" transform="translate(88, 102)">
                     <circle id="gps-bomb-radius" cx="0" cy="0" r="24" fill="rgba(239, 68, 68, 0.14)" stroke="#f87171" stroke-width="1.5" stroke-dasharray="4 3" />
                     <circle cx="0" cy="0" r="9" fill="rgba(220, 38, 38, 0.35)" />
@@ -245,9 +249,9 @@
                 <!-- Couche Zombies (en mode Maison) -->
                 <g id="svg-zombies"></g>
 
+                <!-- Position et orientation du joueur -->
                 <g id="agent-dot" transform="translate(150, 150)">
                     <circle cx="0" cy="0" r="14" fill="#22d3ee" fill-opacity="0.3" class="radar-ping" />
-                    <!-- Flèche de direction du joueur -->
                     <g id="agent-heading-arrow" transform="rotate(0)">
                         <path d="M 0 -17 L 6 -5 L 0 -8 L -6 -5 Z" fill="#22d3ee" stroke="#ffffff" stroke-width="1.1" />
                     </g>
@@ -257,7 +261,7 @@
 
             <!-- HUD GPS & Boutons rapides -->
             <div class="absolute top-2 left-2.5 right-2.5 z-20 flex justify-between items-start pointer-events-none">
-                <div class="bg-slate-950/75 backdrop-blur-xs border border-slate-800/80 px-2 py-1 rounded-xl text-[9px] font-mono-tech text-slate-300 max-w-[205px]">
+                <div class="bg-slate-950/75 backdrop-blur-xs border border-slate-800/80 px-2 py-1 rounded-xl text-[9px] font-mono-tech text-slate-300 max-w-[210px]">
                     <div id="hud-coords" class="text-emerald-400 truncate">SECTEUR : MAISON • <span id="live-clock">--:--</span></div>
                     <div id="hud-movement" class="text-cyan-300 font-bold mt-0.5 truncate">📡 MOUVEMENT : EN ATTENTE GPS</div>
                     <div id="hud-distance" class="text-slate-400 mt-0.5 truncate">APPROCHEZ POUR DÉSACTIVER</div>
@@ -457,9 +461,11 @@
     </div>
 
     <script>
+        // Réglages d'alertes (notifications système, vibreur, son)
         const alertSettings = { systemNotif: true, vibrate: true, sound: true };
         const PROXIMITY_TRIGGER_METERS = 10;
 
+        // Missions intérieures (sans répétition consécutive grâce au deck mélangé)
         const HOME_MISSIONS = [
             { type: "media", preferredCapture: "video", tag: "🧊 OPÉRATION FRIGO", xp: "+220 XP", minutes: 8, buildTitle: (h) => `À ${h}, ouvre le frigo et sors un aliment en filmant la scène.`, sub: "Filme la sortie d'un produit." },
             { type: "media", preferredCapture: "photo", tag: "🍎 MISSION FRUIT", xp: "+180 XP", minutes: 7, buildTitle: (h) => `Il est ${h} : prends en photo un fruit chez toi.`, sub: "Capture un fruit en photo." },
@@ -473,6 +479,7 @@
             { type: "media", preferredCapture: "photo", tag: "⚡ ÉNERGIE & BATTERIE", xp: "+170 XP", minutes: 6, buildTitle: (h) => `À ${h}, prends en photo un chargeur ou une prise électrique libre.`, sub: "Prépare l'autonomie pour la nuit." }
         ];
 
+        // Missions extérieures infinies
         const OUTDOOR_TARGETS = [
             "un arbre ou un buisson", "un panneau de rue", "un banc public", "le ciel ou les nuages",
             "une fleur ou une plante", "un passage piéton", "un lampadaire", "un portail ou un vélo"
@@ -483,6 +490,7 @@
             { kind: "steps_short", tag: "🚶 PATROUILLE RUE", xp: "+210 XP", minutes: 8, steps: 60, title: (h) => `À ${h} dehors : avance de 60 pas dans ton secteur.`, sub: "Marche à l'extérieur jusqu'à l'objectif." }
         ];
 
+        // Défis physiques DEX
         const DEX_MISSIONS = [
             { type: "dex", unit: "RÉP", tag: "💪 DEX POMPES", xp: "+230 XP", target: 15, minutes: 7, buildTitle: (h) => `À ${h}, enchaîne 15 pompes (classiques ou genoux).`, sub: "Compte chaque répétition." },
             { type: "dex", unit: "RÉP", tag: "🦵 DEX SQUATS", xp: "+210 XP", target: 20, minutes: 7, buildTitle: (h) => `Il est ${h} : réalise 20 squats contrôlés.`, sub: "À ton rythme avant la fin du chrono." },
@@ -490,6 +498,7 @@
             { type: "dex", unit: "RÉP", tag: "🤸 DEX JUMPING JACKS", xp: "+215 XP", target: 25, minutes: 6, buildTitle: (h) => `Il est ${h} : fais 25 jumping jacks dynamiques.`, sub: "Valide une fois l'objectif atteint." }
         ];
 
+        // Quêtes sociales partageables
         const SOCIAL_QUESTS = [
             { code: "QUETE-100PAS", title: "🌐 QUÊTE : Défi 100 pas avec ta commu" },
             { code: "QUETE-BOMBE", title: "💣 QUÊTE : Désactive 1 bombe dehors" },
@@ -497,6 +506,7 @@
             { code: "QUETE-COFFRE", title: "📦 QUÊTE : Chasse au coffre du quartier" }
         ];
 
+        // État global de la partie
         let currentZone = 'maison';
         let currentMode = 'solo';
         let socialQuestIndex = 0;
@@ -537,6 +547,7 @@
         let sarahScore = 1;
         let audioCtx = null;
 
+        // Carte tactique & GPS
         let tacticalMap = null;
         let agentMapMarker = null;
         let crateMapMarker = null;
@@ -653,8 +664,8 @@
             if (shieldBtn) {
                 shieldBtn.innerText = homeShieldActive ? '🛡️ Active' : '🛡️ Activer';
                 shieldBtn.className = homeShieldActive
-                    ? 'px-2 py-1 rounded-lg bg-emerald-500/25 border border-emerald-400 text-emerald-200 font-bold cursor-pointer touch-manipulation'
-                    : 'px-2 py-1 rounded-lg bg-cyan-500/20 border border-cyan-400/50 text-cyan-200 font-bold cursor-pointer touch-manipulation';
+                    ? 'px-1.5 py-0.5 rounded-lg bg-emerald-500/25 border border-emerald-400 text-emerald-200 font-bold cursor-pointer touch-manipulation'
+                    : 'px-1.5 py-0.5 rounded-lg bg-cyan-500/20 border border-cyan-400/50 text-cyan-200 font-bold cursor-pointer touch-manipulation';
             }
         }
 
@@ -866,7 +877,7 @@
             if (ptsEl) ptsEl.innerText = safePoints;
             if (okEl) okEl.innerText = safeCompleted;
             if (lvlEl) lvlEl.innerText = `NIV. ${lvl}`;
-            if (bonusEl) bonusEl.innerText = `⚡ Bonus : +${safeCompleted * 10} pts • x${(1 + (lvl - 1) * 0.1).toFixed(1)}`;
+            if (bonusEl) bonusEl.innerText = `⚡ +${safeCompleted * 10} pts • x${(1 + (lvl - 1) * 0.1).toFixed(1)}`;
         }
 
         function inspectOrResetLevel() {
@@ -1468,6 +1479,7 @@
             toastTimer = setTimeout(() => toast.classList.add('hidden'), 2600);
         }
 
+        // Délégation globale des actions utilisateur
         let lastActionTimestamp = 0;
         function executeAction(action) {
             if (!action) return;
