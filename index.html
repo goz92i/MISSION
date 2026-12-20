@@ -83,6 +83,13 @@
         .destruct-active {
             animation: glitch-shake 0.35s infinite;
         }
+        @keyframes skull-pulse {
+            0%, 100% { transform: scale(1) rotate(-2deg); filter: drop-shadow(0 0 18px rgba(239, 68, 68, 0.95)); }
+            50% { transform: scale(1.16) rotate(2deg); filter: drop-shadow(0 0 34px rgba(220, 38, 38, 1)); }
+        }
+        .bomb-skull-active {
+            animation: skull-pulse 0.55s ease-in-out infinite;
+        }
         #gps-bg-map .leaflet-tile-pane {
             filter: invert(100%) hue-rotate(180deg) brightness(95%) contrast(105%) saturate(75%);
             opacity: 0.55;
@@ -146,16 +153,19 @@
                 </div>
             </div>
 
-            <!-- Sélecteur principal : Maison / Extérieur / DEX -->
-            <div class="grid grid-cols-3 gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800">
-                <button id="zone-maison" data-action="zone-maison" type="button" class="py-1.5 rounded-lg text-[11px] font-bold tracking-wider uppercase transition bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 cursor-pointer touch-manipulation">
+            <!-- Sélecteur principal : Maison / Extérieur / DEX / Pas -->
+            <div class="grid grid-cols-4 gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800">
+                <button id="zone-maison" data-action="zone-maison" type="button" class="py-1.5 rounded-lg text-[10px] font-bold tracking-wider uppercase transition bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 cursor-pointer touch-manipulation">
                     🏠 Maison
                 </button>
-                <button id="zone-exterieur" data-action="zone-exterieur" type="button" class="py-1.5 rounded-lg text-[11px] font-bold tracking-wider uppercase transition text-slate-400 cursor-pointer touch-manipulation">
-                    🌳 Extérieur ∞
+                <button id="zone-exterieur" data-action="zone-exterieur" type="button" class="py-1.5 rounded-lg text-[10px] font-bold tracking-wider uppercase transition text-slate-400 cursor-pointer touch-manipulation">
+                    🌳 Ext.
                 </button>
-                <button id="zone-dex" data-action="zone-dex" type="button" class="py-1.5 rounded-lg text-[11px] font-bold tracking-wider uppercase transition text-slate-400 cursor-pointer touch-manipulation">
+                <button id="zone-dex" data-action="zone-dex" type="button" class="py-1.5 rounded-lg text-[10px] font-bold tracking-wider uppercase transition text-slate-400 cursor-pointer touch-manipulation">
                     💪 DEX
+                </button>
+                <button id="zone-pas" data-action="zone-pas" type="button" class="py-1.5 rounded-lg text-[10px] font-bold tracking-wider uppercase transition text-slate-400 cursor-pointer touch-manipulation">
+                    👣 Pas
                 </button>
             </div>
         </header>
@@ -168,6 +178,20 @@
             <!-- Bannière alerte T-30 min avant le coucher du soleil -->
             <div id="sunset-t30-banner" class="hidden absolute top-1.5 left-1/2 -translate-x-1/2 z-30 bg-amber-600/95 border border-amber-200 text-slate-950 px-3 py-1 rounded-full text-[10px] font-mono-tech font-black shadow-lg whitespace-nowrap">
                 ⏳ T-30 MIN COUCHER SOLEIL • ALERTE ZOMBIES
+            </div>
+
+            <!-- Message direct sur la carte quand une mission est à proximité -->
+            <div id="map-proximity-banner" class="hidden absolute bottom-12 left-1/2 -translate-x-1/2 z-30 bg-cyan-950/95 border border-cyan-400 text-cyan-200 px-3 py-1.5 rounded-full text-[10px] font-mono-tech font-bold shadow-2xl whitespace-nowrap">
+                📍 Mission à proximité !
+            </div>
+
+            <!-- Overlay décompte 30s bombe avec tête de mort géante -->
+            <div id="bomb-defuse-overlay" class="hidden absolute inset-0 z-40 bg-red-950/80 backdrop-blur-sm flex flex-col items-center justify-center p-4 text-center">
+                <div class="text-7xl bomb-skull-active mb-2">💀</div>
+                <div class="font-mono-tech text-xs font-bold text-red-200 uppercase tracking-widest mb-1">DÉSAMORÇAGE EN COURS</div>
+                <div id="bomb-defuse-countdown" class="font-mono-tech text-6xl font-black text-red-400 tracking-wider mb-2">30</div>
+                <p class="text-[11px] font-mono-tech text-red-100 mb-3">Reste à proximité de la bombe jusqu'à 0 !</p>
+                <button data-action="cancel-defuse" type="button" class="px-4 py-1.5 rounded-xl bg-slate-950/90 border border-red-400/60 text-red-200 text-xs font-mono-tech cursor-pointer touch-manipulation">Annuler</button>
             </div>
 
             <!-- Calque SVG tactile transparent sauf cibles cliquables -->
@@ -316,6 +340,36 @@
             </button>
         </section>
 
+        <!-- Modale Récapitulatif des Pas + Tracé sur la carte -->
+        <div id="steps-summary-modal" class="hidden absolute inset-0 z-50 bg-slate-950/92 backdrop-blur-md flex items-center justify-center p-5">
+            <div class="w-full max-w-sm bg-slate-900 border border-cyan-400/50 rounded-2xl p-4 space-y-3 shadow-2xl">
+                <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+                    <div>
+                        <h3 class="font-mono-tech font-bold text-sm text-cyan-300">👣 RÉCAPITULATIF DES PAS</h3>
+                        <p class="text-[10px] font-mono-tech text-slate-400">Suivi en temps réel & tracé GPS</p>
+                    </div>
+                    <button data-action="close-steps-modal" type="button" class="text-slate-400 text-sm px-2 py-0.5 rounded-lg bg-slate-800 cursor-pointer touch-manipulation">✕</button>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <div class="bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-center">
+                        <div class="text-[10px] font-mono-tech text-slate-400">PAS AUJOURD'HUI</div>
+                        <div id="summary-total-steps" class="text-xl font-mono-tech font-black text-cyan-300">0</div>
+                    </div>
+                    <div class="bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-center">
+                        <div class="text-[10px] font-mono-tech text-slate-400">DISTANCE</div>
+                        <div id="summary-total-meters" class="text-xl font-mono-tech font-black text-emerald-400">0 m</div>
+                    </div>
+                </div>
+                <div class="bg-slate-950 border border-amber-500/30 rounded-xl p-2.5 flex items-center justify-between text-xs font-mono-tech">
+                    <span class="text-amber-300">Points bonus « pas » :</span>
+                    <span id="summary-steps-points" class="font-bold text-amber-200">+0 PTS</span>
+                </div>
+                <button data-action="view-full-trail" type="button" class="w-full py-2.5 rounded-xl bg-cyan-500/20 border border-cyan-400/60 text-cyan-200 font-mono-tech text-xs font-bold cursor-pointer touch-manipulation">
+                    🗺️ Voir mon tracé complet sur la carte
+                </button>
+            </div>
+        </div>
+
         <!-- Modale Boutique -->
         <div id="shop-modal" class="hidden absolute inset-0 z-50 bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-5">
             <div class="w-full max-w-sm bg-slate-900 border border-amber-400/50 rounded-2xl p-4 space-y-3 shadow-2xl">
@@ -381,17 +435,35 @@
         const DEFAULT_HOME_COORDS = { lat: 45.6514, lon: 0.1556 };
         let currentZone = 'maison';
         let tacticalMap = null;
-        let homeAnchorCoords = { ...DEFAULT_HOME_COORDS };
+
+        function loadSavedHomeCoords() {
+            try {
+                const raw = localStorage.getItem('mission_home_anchor_v1');
+                if (raw) {
+                    const p = JSON.parse(raw);
+                    if (typeof p.lat === 'number' && typeof p.lon === 'number') return p;
+                }
+            } catch (e) {}
+            return { ...DEFAULT_HOME_COORDS };
+        }
+
+        let homeAnchorCoords = loadSavedHomeCoords();
         let lastGpsCoords = null;
         let prevGpsSample = null;
         let gpsWatchId = null;
         let gpsTrailPoints = [];
         let gpsTrailPolyline = null;
+        let gpsFadeTrailPoints = [];
+        let gpsFadeTrailPolyline = null;
+        let showFullTrailOnMap = false;
         let totalGpsMeters = 0;
+        let stepMissionBonusPoints = 0;
         let smoothHeading = 0;
         let nearbyPois = [];
         let lastPoiSpawnCoords = null;
         let sunsetT30AlertKey = '';
+        let bombDefuseInterval = null;
+        let bombDefuseRemaining = 30;
 
         let totalPoints = 300;
         let completedMissionsCount = 0;
@@ -450,7 +522,6 @@
             return `${String(Math.floor(m / 60)).padStart(2, '0')}h${String(m % 60).padStart(2, '0')}`;
         }
 
-        // Calcul astronomique simplifié (NOAA) du lever et coucher du soleil en minutes locales
         function getSunTimesMinutes(date = new Date(), coords = null) {
             const ref = coords || lastGpsCoords || homeAnchorCoords || DEFAULT_HOME_COORDS;
             const start = new Date(date.getFullYear(), 0, 0);
@@ -666,6 +737,9 @@
                     totalGpsMeters += delta;
                     const addedSteps = Math.max(1, Math.round(delta / 0.75));
                     dailyStepsCount += addedSteps;
+                    stepMissionBonusPoints += addedSteps;
+                    totalPoints += addedSteps;
+                    updatePointsUI();
                     document.getElementById('daily-steps-counter').innerText = dailyStepsCount;
                     document.getElementById('daily-steps-inline').innerText = `${dailyStepsCount} pas aujourd'hui`;
                     if (currentMission && currentMission.type === 'steps' && !isDestroyed && !isCompleted) {
@@ -680,21 +754,76 @@
                     applyAgentRotation(bearing);
                     prevGpsSample = { lat, lon };
                     gpsTrailPoints.push([lat, lon]);
-                    if (gpsTrailPoints.length > 200) gpsTrailPoints.shift();
-                    if (gpsTrailPolyline) gpsTrailPolyline.setLatLngs(gpsTrailPoints);
+                    if (gpsTrailPoints.length > 500) gpsTrailPoints.shift();
+                    gpsFadeTrailPoints.push([lat, lon]);
+                    if (gpsFadeTrailPoints.length > 14) gpsFadeTrailPoints.shift();
+                    if (gpsTrailPolyline && showFullTrailOnMap) gpsTrailPolyline.setLatLngs(gpsTrailPoints);
+                    if (gpsFadeTrailPolyline) gpsFadeTrailPolyline.setLatLngs(gpsFadeTrailPoints);
                 }
             } else {
                 prevGpsSample = { lat, lon };
                 gpsTrailPoints = [[lat, lon]];
+                gpsFadeTrailPoints = [[lat, lon]];
             }
 
             lastGpsCoords = { lat, lon };
             if (!lastPoiSpawnCoords || computeHaversineMeters(lastPoiSpawnCoords.lat, lastPoiSpawnCoords.lon, lat, lon) > 150) {
                 spawnNearbyPois(lat, lon);
             }
+            checkProximityBannerAndBomb();
             const hudMove = document.getElementById('hud-movement');
             if (hudMove) hudMove.innerText = `📍 ${Math.round(totalGpsMeters)}m${acc !== null ? ` • ±${acc}m` : ''}`;
             syncHomeAnchorOnMap();
+        }
+
+        function checkProximityBannerAndBomb() {
+            const banner = document.getElementById('map-proximity-banner');
+            if (!banner || !lastGpsCoords) return;
+            const nearPoi = nearbyPois.find((p) => !p.claimed && computeHaversineMeters(lastGpsCoords.lat, lastGpsCoords.lon, p.lat, p.lon) <= 45);
+            if (nearPoi) {
+                banner.innerText = `📍 ${nearPoi.icon} ${nearPoi.name} juste à côté ! Clique pour récupérer.`;
+                banner.classList.remove('hidden');
+            } else {
+                banner.classList.add('hidden');
+            }
+        }
+
+        function startBombDefuseCountdown() {
+            if (activeBomb.defused || bombDefuseInterval) return;
+            bombDefuseRemaining = 30;
+            const overlay = document.getElementById('bomb-defuse-overlay');
+            const cd = document.getElementById('bomb-defuse-countdown');
+            if (overlay) overlay.classList.remove('hidden');
+            if (cd) cd.innerText = bombDefuseRemaining;
+            if ('vibrate' in navigator) {
+                try { navigator.vibrate([180, 60, 180]); } catch (e) {}
+            }
+            bombDefuseInterval = setInterval(() => {
+                bombDefuseRemaining--;
+                if (cd) cd.innerText = Math.max(0, bombDefuseRemaining);
+                if ('vibrate' in navigator && bombDefuseRemaining <= 10 && bombDefuseRemaining > 0) {
+                    try { navigator.vibrate(120); } catch (e) {}
+                }
+                if (bombDefuseRemaining <= 0) {
+                    clearInterval(bombDefuseInterval);
+                    bombDefuseInterval = null;
+                    if (overlay) overlay.classList.add('hidden');
+                    activeBomb.defused = true;
+                    totalPoints += activeBomb.rewardPoints;
+                    updatePointsUI();
+                    renderCrateAndBomb();
+                    showToast(`💣 Bombe désamorcée après 30s ! +${activeBomb.rewardPoints} PTS`);
+                }
+            }, 1000);
+        }
+
+        function cancelBombDefuseCountdown() {
+            if (bombDefuseInterval) {
+                clearInterval(bombDefuseInterval);
+                bombDefuseInterval = null;
+            }
+            const overlay = document.getElementById('bomb-defuse-overlay');
+            if (overlay) overlay.classList.add('hidden');
         }
 
         function startRealGpsTracking() {
@@ -721,11 +850,17 @@
                     scrollWheelZoom: true
                 }).setView([homeAnchorCoords.lat, homeAnchorCoords.lon], 16);
                 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(tacticalMap);
-                gpsTrailPolyline = L.polyline(gpsTrailPoints, {
+                gpsTrailPolyline = L.polyline([], {
+                    color: '#22d3ee',
+                    weight: 3,
+                    opacity: 0.75,
+                    dashArray: '4 6'
+                }).addTo(tacticalMap);
+                gpsFadeTrailPolyline = L.polyline(gpsFadeTrailPoints, {
                     color: '#22d3ee',
                     weight: 2.5,
-                    opacity: 0.45,
-                    dashArray: '4 6'
+                    opacity: 0.38,
+                    dashArray: '3 7'
                 }).addTo(tacticalMap);
                 tacticalMap.on('move zoom moveend zoomend', syncHomeAnchorOnMap);
                 if (status) status.innerText = '🗺️ CARTE : ACTIVE';
@@ -753,12 +888,10 @@
             const anchor = document.getElementById('home-anchor-group');
             const agentDot = document.getElementById('agent-dot');
             const scale = getZoomScaleFactor();
-            // Bouclier + drones + soldats restent strictement fixes aux coordonnées du domicile
             if (anchor) {
                 const homePt = projectLatLngToSvg(homeAnchorCoords.lat, homeAnchorCoords.lon);
                 anchor.setAttribute('transform', `translate(${homePt.x.toFixed(1)}, ${homePt.y.toFixed(1)}) scale(${scale.toFixed(2)})`);
             }
-            // Seul le positionnement du joueur bouge quand il marche
             if (agentDot) {
                 if (tacticalMap && lastGpsCoords) {
                     const userPt = projectLatLngToSvg(lastGpsCoords.lat, lastGpsCoords.lon);
@@ -965,11 +1098,13 @@
             const m = document.getElementById('zone-maison');
             const e = document.getElementById('zone-exterieur');
             const d = document.getElementById('zone-dex');
-            const idle = "py-1.5 rounded-lg text-[11px] font-bold tracking-wider uppercase transition text-slate-400 cursor-pointer touch-manipulation";
-            m.className = idle; e.className = idle; d.className = idle;
-            if (currentZone === 'maison') m.className = "py-1.5 rounded-lg text-[11px] font-bold tracking-wider uppercase transition bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 cursor-pointer touch-manipulation";
-            else if (currentZone === 'exterieur') e.className = "py-1.5 rounded-lg text-[11px] font-bold tracking-wider uppercase transition bg-amber-500/20 text-amber-300 border border-amber-500/40 cursor-pointer touch-manipulation";
-            else d.className = "py-1.5 rounded-lg text-[11px] font-bold tracking-wider uppercase transition bg-fuchsia-500/20 text-fuchsia-300 border border-fuchsia-500/40 cursor-pointer touch-manipulation";
+            const p = document.getElementById('zone-pas');
+            const idle = "py-1.5 rounded-lg text-[10px] font-bold tracking-wider uppercase transition text-slate-400 cursor-pointer touch-manipulation";
+            m.className = idle; e.className = idle; d.className = idle; if (p) p.className = idle;
+            if (currentZone === 'maison') m.className = "py-1.5 rounded-lg text-[10px] font-bold tracking-wider uppercase transition bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 cursor-pointer touch-manipulation";
+            else if (currentZone === 'exterieur') e.className = "py-1.5 rounded-lg text-[10px] font-bold tracking-wider uppercase transition bg-amber-500/20 text-amber-300 border border-amber-500/40 cursor-pointer touch-manipulation";
+            else if (currentZone === 'dex') d.className = "py-1.5 rounded-lg text-[10px] font-bold tracking-wider uppercase transition bg-fuchsia-500/20 text-fuchsia-300 border border-fuchsia-500/40 cursor-pointer touch-manipulation";
+            else if (currentZone === 'pas' && p) p.className = "py-1.5 rounded-lg text-[10px] font-bold tracking-wider uppercase transition bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 cursor-pointer touch-manipulation";
         }
 
         function nextMission(fromSuccess) {
@@ -1085,16 +1220,31 @@
             else if (a === 'defuse-bomb') {
                 if (activeBomb.defused) {
                     activeBomb = { angleDeg: Math.floor(Math.random() * 360), distanceMeters: 180 + Math.floor(Math.random() * 250), defused: false, rewardPoints: 120 };
-                    showToast('💣 Nouvelle bombe détectée !');
+                    showToast('💣 Nouvelle bombe actualisée sur la carte !');
+                    renderCrateAndBomb();
                 } else {
-                    activeBomb.defused = true; totalPoints += activeBomb.rewardPoints; updatePointsUI();
-                    showToast(`💣 Bombe désactivée ! +${activeBomb.rewardPoints} PTS`);
+                    startBombDefuseCountdown();
                 }
-                renderCrateAndBomb();
             }
-            else if (a === 'zone-maison') { currentZone = 'maison'; updateZoneTabsUI(); syncHomeAnchorOnMap(); nextMission(false); }
-            else if (a === 'zone-exterieur') { currentZone = 'exterieur'; updateZoneTabsUI(); syncHomeAnchorOnMap(); nextMission(false); }
-            else if (a === 'zone-dex') { currentZone = 'dex'; updateZoneTabsUI(); syncHomeAnchorOnMap(); nextMission(false); }
+            else if (a === 'cancel-defuse') { cancelBombDefuseCountdown(); }
+            else if (a === 'zone-maison') { currentZone = 'maison'; showFullTrailOnMap = false; if (gpsTrailPolyline) gpsTrailPolyline.setLatLngs([]); updateZoneTabsUI(); syncHomeAnchorOnMap(); nextMission(false); }
+            else if (a === 'zone-exterieur') { currentZone = 'exterieur'; showFullTrailOnMap = false; if (gpsTrailPolyline) gpsTrailPolyline.setLatLngs([]); updateZoneTabsUI(); syncHomeAnchorOnMap(); nextMission(false); }
+            else if (a === 'zone-dex') { currentZone = 'dex'; showFullTrailOnMap = false; if (gpsTrailPolyline) gpsTrailPolyline.setLatLngs([]); updateZoneTabsUI(); syncHomeAnchorOnMap(); nextMission(false); }
+            else if (a === 'zone-pas') {
+                document.getElementById('summary-total-steps').innerText = dailyStepsCount;
+                document.getElementById('summary-total-meters').innerText = `${Math.round(totalGpsMeters)} m`;
+                document.getElementById('summary-steps-points').innerText = `+${stepMissionBonusPoints} PTS`;
+                document.getElementById('steps-summary-modal').classList.remove('hidden');
+            }
+            else if (a === 'close-steps-modal') {
+                document.getElementById('steps-summary-modal').classList.add('hidden');
+            }
+            else if (a === 'view-full-trail') {
+                document.getElementById('steps-summary-modal').classList.add('hidden');
+                showFullTrailOnMap = true;
+                if (gpsTrailPolyline) gpsTrailPolyline.setLatLngs(gpsTrailPoints);
+                showToast('🗺️ Tracé complet de tes pas affiché sur la carte !');
+            }
             else if (a === 'deploy-drone') { drones.push({ id: Date.now(), battery: 100, angle: Math.random() * 6.28, speed: 0.08 }); renderDefenses(); showToast('🛸 Drone déployé (100%)'); }
             else if (a === 'deploy-soldier') { soldiers.push({ id: Date.now(), angle: Math.random() * 6.28 }); renderDefenses(); showToast('🪖 Soldat déployé'); }
             else if (a === 'electrify-shield') { shieldElectrified = !shieldElectrified; showToast(shieldElectrified ? '⚡ Bouclier électrifié' : '🛡️ Mode normal'); }
