@@ -56,13 +56,11 @@
             animation: zombie-attack-blink 0.45s ease-in-out infinite;
         }
         @keyframes poi-blink {
-            0%, 100% { opacity: 1; transform: scale(1); }
-            50% { opacity: 0.35; transform: scale(1.22); }
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.35; }
         }
         .poi-blink {
             animation: poi-blink 1.05s ease-in-out infinite;
-            transform-box: fill-box;
-            transform-origin: center;
         }
         @keyframes tension-flame {
             0%, 100% { transform: scale(1) rotate(-3deg); filter: drop-shadow(0 0 6px rgba(251, 146, 60, 0.85)); }
@@ -100,6 +98,10 @@
         #gps-bg-map {
             touch-action: none;
         }
+        .mission-poi-marker {
+            background: transparent !important;
+            border: none !important;
+        }
     </style>
 </head>
 <body class="min-h-screen w-full flex items-center justify-center bg-[#060a12]">
@@ -128,7 +130,7 @@
 
             <div class="bg-slate-950/80 border border-slate-800/90 rounded-xl px-2.5 py-1.5 flex items-center justify-between gap-2 text-[10px] font-mono-tech">
                 <div class="flex items-center gap-1.5 min-w-0">
-                    <span id="player-level-badge" class="shrink-0 px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 font-bold">NIV. 1</span>
+                    <button id="player-level-badge" data-action="open-level-modal" type="button" class="shrink-0 px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 font-bold cursor-pointer touch-manipulation active:scale-95 transition">NIV. 1</button>
                     <span id="daily-pts-label" class="text-amber-300 truncate">🔥 +0 pts/jour</span>
                 </div>
                 <span id="daily-steps-inline" class="text-cyan-300 shrink-0">0 pas aujourd'hui</span>
@@ -181,12 +183,12 @@
             </div>
 
             <!-- Message direct sur la carte quand une mission est à proximité -->
-            <div id="map-proximity-banner" class="hidden absolute bottom-12 left-1/2 -translate-x-1/2 z-30 bg-cyan-950/95 border border-cyan-400 text-cyan-200 px-3 py-1.5 rounded-full text-[10px] font-mono-tech font-bold shadow-2xl whitespace-nowrap">
+            <div id="map-proximity-banner" class="hidden absolute bottom-12 left-1/2 -translate-x-1/2 z-30 bg-cyan-950/95 border-2 border-cyan-300 text-cyan-100 px-4 py-2 rounded-2xl text-xs font-mono-tech font-black shadow-2xl whitespace-nowrap animate-pulse">
                 📍 Mission à proximité !
             </div>
 
             <!-- Overlay décompte 30s bombe avec tête de mort géante -->
-            <div id="bomb-defuse-overlay" class="hidden absolute inset-0 z-40 bg-red-950/80 backdrop-blur-sm flex flex-col items-center justify-center p-4 text-center">
+            <div id="bomb-defuse-overlay" class="hidden fixed inset-0 z-50 bg-red-950/85 backdrop-blur-sm flex flex-col items-center justify-center p-4 text-center">
                 <div class="text-7xl bomb-skull-active mb-2">💀</div>
                 <div class="font-mono-tech text-xs font-bold text-red-200 uppercase tracking-widest mb-1">DÉSAMORÇAGE EN COURS</div>
                 <div id="bomb-defuse-countdown" class="font-mono-tech text-6xl font-black text-red-400 tracking-wider mb-2">30</div>
@@ -206,10 +208,9 @@
                     <g id="svg-drones" class="cursor-pointer pointer-events-auto"></g>
                 </g>
 
-                <!-- Calque Coffres, Bombes & Missions clignotantes GPS -->
+                <!-- Calque Coffres & Bombes aléatoires -->
                 <g id="svg-crate" class="cursor-pointer pointer-events-auto"></g>
                 <g id="svg-bomb" class="cursor-pointer pointer-events-auto"></g>
-                <g id="svg-nearby-pois" class="cursor-pointer pointer-events-auto"></g>
 
                 <!-- Calque Zombies projetés sur coordonnées GPS réelles -->
                 <g id="svg-zombies" class="cursor-pointer pointer-events-auto"></g>
@@ -220,10 +221,10 @@
                     <line x1="150" y1="150" x2="150" y2="16" stroke="#6ee7b7" stroke-width="2" />
                 </g>
 
-                <!-- Flèche de position joueur (seule à se déplacer quand tu marches) -->
+                <!-- Flèche de position joueur (seule à se déplacer et tourner avec tes déplacements/rotations) -->
                 <g id="agent-dot" transform="translate(150, 150)">
-                    <g id="agent-arrow" transform="rotate(0)">
-                        <path d="M 0 -13 L 7 6 L 0 2 L -7 6 Z" fill="#22d3ee" stroke="#ffffff" stroke-width="1.6" />
+                    <g id="agent-arrow" style="transform: rotate(0deg); transform-origin: 0px 0px; transition: transform 140ms linear;">
+                        <path d="M 0 -14 L 8 7 L 0 2 L -8 7 Z" fill="#22d3ee" stroke="#ffffff" stroke-width="1.7" />
                     </g>
                     <circle cx="0" cy="0" r="4" fill="#ffffff" />
                 </g>
@@ -237,12 +238,12 @@
                     <div id="hud-map-status" class="text-slate-400 mt-0.5 truncate">🗺️ CARTE : CHARGEMENT</div>
                     <div id="hud-sun-status" class="text-amber-300 mt-0.5 truncate">🌅 --:-- • 🌇 --:--</div>
                     <div id="hud-crate-status" class="text-amber-300 mt-0.5 truncate">📦 COFFRE : 18m</div>
-                    <div id="hud-bomb-status" class="text-rose-300 mt-0.5 truncate">💣 BOMBE : 24m</div>
+                    <div id="hud-bomb-status" class="text-rose-300 mt-0.5 truncate">💣 BOMBE : --</div>
                 </div>
                 <div class="pointer-events-auto flex flex-col gap-1.5">
                     <button data-action="gps-sync" type="button" class="bg-slate-950/90 border border-slate-700 px-2 py-1.5 rounded-xl text-[10px] font-mono-tech text-cyan-200 cursor-pointer touch-manipulation">🎯 GPS</button>
                     <button data-action="claim-crate" type="button" class="bg-amber-500/20 border border-amber-400/50 text-amber-200 px-2 py-1 rounded-xl text-[10px] font-mono-tech font-bold cursor-pointer touch-manipulation">📦 Coffre</button>
-                    <button data-action="defuse-bomb" type="button" class="bg-rose-500/20 border border-rose-400/60 text-rose-200 px-2 py-1 rounded-xl text-[10px] font-mono-tech font-bold cursor-pointer touch-manipulation">💣 Bombe</button>
+                    <button data-action="defuse-bomb" type="button" class="bg-rose-500/20 border border-rose-400/60 text-rose-200 px-2 py-1 rounded-xl text-[10px] font-mono-tech font-bold cursor-pointer touch-manipulation">💣 Désamorcer</button>
                 </div>
             </div>
 
@@ -301,13 +302,13 @@
 
                 <div id="step-box" class="hidden mt-2.5 bg-slate-950 border border-slate-800 rounded-xl p-2.5 space-y-2">
                     <div class="flex justify-between items-center text-xs font-mono-tech">
-                        <span class="text-slate-400">PAS :</span>
+                        <span class="text-slate-400">PAS (GPS RÉEL) :</span>
                         <span id="step-counter" class="text-emerald-400 font-extrabold">0 / 25 PAS</span>
                     </div>
                     <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
                         <div id="step-progress" class="h-full bg-gradient-to-r from-emerald-500 to-cyan-400" style="width: 0%"></div>
                     </div>
-                    <button data-action="add-step" type="button" class="w-full py-1.5 rounded-lg bg-cyan-500/15 border border-cyan-400/40 text-cyan-200 font-mono-tech text-[11px] font-bold cursor-pointer touch-manipulation">👣 +1 pas</button>
+                    <div class="text-[10px] font-mono-tech text-cyan-300">📡 Avance automatiquement selon tes déplacements GPS</div>
                 </div>
 
                 <div id="dex-box" class="hidden mt-2.5 bg-slate-950 border border-fuchsia-500/30 rounded-xl p-2.5 space-y-2">
@@ -341,7 +342,7 @@
         </section>
 
         <!-- Modale Récapitulatif des Pas + Tracé sur la carte -->
-        <div id="steps-summary-modal" class="hidden absolute inset-0 z-50 bg-slate-950/92 backdrop-blur-md flex items-center justify-center p-5">
+        <div id="steps-summary-modal" class="hidden fixed inset-0 z-50 bg-slate-950/92 backdrop-blur-md flex items-center justify-center p-5">
             <div class="w-full max-w-sm bg-slate-900 border border-cyan-400/50 rounded-2xl p-4 space-y-3 shadow-2xl">
                 <div class="flex items-center justify-between border-b border-slate-800 pb-2">
                     <div>
@@ -370,8 +371,41 @@
             </div>
         </div>
 
+        <!-- Modale Niveau & Progression -->
+        <div id="level-info-modal" class="hidden fixed inset-0 z-50 bg-slate-950/92 backdrop-blur-md flex items-center justify-center p-5">
+            <div class="w-full max-w-sm bg-slate-900 border border-cyan-400/50 rounded-2xl p-4 space-y-3 shadow-2xl">
+                <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+                    <div>
+                        <h3 id="level-modal-title" class="font-mono-tech font-bold text-sm text-cyan-300">⚡ NIVEAU 1</h3>
+                        <p id="level-modal-sub" class="text-[10px] font-mono-tech text-slate-400">Progression de l'agent</p>
+                    </div>
+                    <button data-action="close-level-modal" type="button" class="text-slate-400 text-sm px-2 py-0.5 rounded-lg bg-slate-800 cursor-pointer touch-manipulation">✕</button>
+                </div>
+                <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 space-y-1.5 text-xs font-mono-tech">
+                    <div class="flex justify-between">
+                        <span class="text-slate-400">Points actuels :</span>
+                        <span id="level-modal-points" class="text-amber-300 font-bold">300 ⭐</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-slate-400">Prochain palier :</span>
+                        <span id="level-modal-next" class="text-cyan-300 font-bold">500 ⭐</span>
+                    </div>
+                    <div id="level-modal-remaining" class="text-[11px] text-emerald-300 pt-1">Encore 200 ⭐ pour monter.</div>
+                </div>
+                <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3 text-[11px] text-slate-300 space-y-1">
+                    <div class="font-bold text-white font-mono-tech text-[10px] uppercase">Comment augmenter ton niveau :</div>
+                    <div>• Valide des missions Maison, Extérieur ou DEX (+120 ⭐).</div>
+                    <div>• Marche avec le GPS actif (+1 ⭐ / pas estimé).</div>
+                    <div>• Récupère des coffres & missions clignotantes sur la carte.</div>
+                </div>
+                <button data-action="open-shop" type="button" class="w-full py-2.5 rounded-xl bg-amber-500/20 border border-amber-400/60 text-amber-200 font-mono-tech text-xs font-bold cursor-pointer touch-manipulation">
+                    🛒 Ouvrir la boutique
+                </button>
+            </div>
+        </div>
+
         <!-- Modale Boutique -->
-        <div id="shop-modal" class="hidden absolute inset-0 z-50 bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-5">
+        <div id="shop-modal" class="hidden fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-5">
             <div class="w-full max-w-sm bg-slate-900 border border-amber-400/50 rounded-2xl p-4 space-y-3 shadow-2xl">
                 <div class="flex items-center justify-between border-b border-slate-800 pb-2">
                     <div>
@@ -414,27 +448,31 @@
         </div>
 
         <!-- Écrans Autodestruction & Succès -->
-        <div id="self-destruct-screen" class="hidden absolute inset-0 z-50 bg-red-950/95 flex flex-col items-center justify-center p-6 text-center destruct-active">
+        <div id="self-destruct-screen" class="hidden fixed inset-0 z-50 bg-red-950/95 flex flex-col items-center justify-center p-6 text-center destruct-active">
             <span class="text-5xl mb-3">💥</span>
             <h2 class="font-mono-tech text-2xl font-black text-white mb-4">MISSION AUTODÉTRUITE</h2>
-            <button data-action="next-mission-fail" type="button" class="w-full py-3 rounded-xl bg-white text-red-950 font-extrabold text-sm cursor-pointer touch-manipulation">🔄 Nouvelle mission</button>
+            <button data-action="next-mission-fail" type="button" class="w-full max-w-sm py-3 rounded-xl bg-white text-red-950 font-extrabold text-sm cursor-pointer touch-manipulation">🔄 Nouvelle mission</button>
         </div>
-        <div id="success-screen" class="hidden absolute inset-0 z-50 bg-emerald-950/95 flex flex-col items-center justify-center p-6 text-center">
+        <div id="success-screen" class="hidden fixed inset-0 z-50 bg-emerald-950/95 flex flex-col items-center justify-center p-6 text-center">
             <span class="text-5xl mb-3">✅</span>
             <h2 class="font-mono-tech text-2xl font-black text-white mb-2">MISSION RÉUSSIE !</h2>
             <p class="font-mono-tech text-xs text-amber-300 mb-4">+120 PTS • Défense renforcée</p>
-            <button data-action="next-mission-ok" type="button" class="w-full py-3 rounded-xl bg-emerald-400 text-slate-950 font-extrabold text-sm cursor-pointer touch-manipulation">➡️ Mission suivante</button>
+            <button data-action="next-mission-ok" type="button" class="w-full max-w-sm py-3 rounded-xl bg-emerald-400 text-slate-950 font-extrabold text-sm cursor-pointer touch-manipulation">➡️ Mission suivante</button>
         </div>
 
-        <div id="toast" class="hidden absolute top-24 left-1/2 -translate-x-1/2 z-50 bg-slate-900 border border-emerald-500/60 text-white text-xs font-mono-tech px-4 py-2 rounded-full shadow-2xl whitespace-nowrap max-w-[92%] truncate">
+        <div id="toast" class="hidden fixed top-24 left-1/2 -translate-x-1/2 z-50 bg-slate-900 border border-emerald-500/60 text-white text-xs font-mono-tech px-4 py-2 rounded-full shadow-2xl whitespace-nowrap max-w-[92%] truncate">
             Notification
         </div>
     </div>
 
     <script>
         const DEFAULT_HOME_COORDS = { lat: 45.6514, lon: 0.1556 };
+        const BOMB_PROXIMITY_METERS = 35;
+        const POI_PROXIMITY_METERS = 95;
+
         let currentZone = 'maison';
         let tacticalMap = null;
+        let poiLayerGroup = null;
 
         function loadSavedHomeCoords() {
             try {
@@ -480,7 +518,7 @@
         ];
         let zombies = [];
         let gpsCrate = { angleDeg: 45, distanceMeters: 180, collected: false, rewardPoints: 80 };
-        let activeBomb = { angleDeg: 295, distanceMeters: 220, defused: false, rewardPoints: 120 };
+        let activeBomb = createRandomBomb(homeAnchorCoords.lat, homeAnchorCoords.lon);
         let inspectorKind = null;
         let currentMission = null;
         let lastMissionTitle = '';
@@ -511,6 +549,20 @@
             { type: 'dex', unit: 'RÉP', tag: '🦵 DEX SQUATS', xp: '+210 XP', target: 20, minutes: 6, title: (h) => `À ${h}, réalise 20 squats.` },
             { type: 'dex', unit: 'SEC', tag: '⏱️ DEX GAINAGE', xp: '+240 XP', target: 40, minutes: 6, title: (h) => `À ${h}, tiens 40s de gainage.` }
         ];
+
+        function createRandomBomb(centerLat, centerLon) {
+            const angle = Math.random() * Math.PI * 2;
+            const dist = 35 + Math.random() * 240;
+            const lat = centerLat + (Math.cos(angle) * dist) / 111320;
+            const lon = centerLon + (Math.sin(angle) * dist) / (111320 * Math.cos(centerLat * Math.PI / 180));
+            return {
+                lat,
+                lon,
+                distanceMeters: Math.round(dist),
+                defused: false,
+                rewardPoints: 120
+            };
+        }
 
         function formatHour() {
             const d = new Date();
@@ -685,45 +737,82 @@
         }
 
         function spawnNearbyPois(centerLat, centerLon) {
-            const labels = [
-                { icon: '🏪', name: 'Mission Magasin', reward: 90 },
-                { icon: '🛍️', name: 'Mission Boutique', reward: 110 },
-                { icon: '🛣️', name: 'Mission Rue', reward: 75 }
-            ];
+            const isHome = currentZone === 'maison';
+            const zoneRadius = isHome ? POI_PROXIMITY_METERS : 120;
+            const labels = isHome
+                ? [
+                    { icon: '🛋️', name: 'Mission Salon', reward: 80, radiusMeters: 55 },
+                    { icon: '🚪', name: 'Mission Entrée', reward: 75, radiusMeters: 55 },
+                    { icon: '🪟', name: 'Mission Balcon', reward: 90, radiusMeters: 65 }
+                ]
+                : [
+                    { icon: '🏪', name: 'Mission Magasin', reward: 95, radiusMeters: 110 },
+                    { icon: '🛍️', name: 'Mission Boutique', reward: 110, radiusMeters: 110 },
+                    { icon: '🛣️', name: 'Mission Rue', reward: 85, radiusMeters: 120 }
+                ];
             nearbyPois = labels.map((l, i) => {
                 const angle = (i * 120 + Math.random() * 45) * Math.PI / 180;
-                const dist = 40 + Math.random() * 85;
+                const dist = isHome ? (18 + Math.random() * 45) : (45 + Math.random() * 120);
                 const lat = centerLat + (Math.cos(angle) * dist) / 111320;
                 const lon = centerLon + (Math.sin(angle) * dist) / (111320 * Math.cos(centerLat * Math.PI / 180));
                 return { id: i + 1, ...l, lat, lon, claimed: false };
             });
             lastPoiSpawnCoords = { lat: centerLat, lon: centerLon };
             renderNearbyPois();
-            showToast(`✨ ${nearbyPois.length} missions clignotantes détectées autour de ta position GPS !`);
+            showToast(`✨ ${nearbyPois.length} missions ${isHome ? 'Maison' : 'Extérieur'} (zone ${zoneRadius}m) placées sur la carte GPS !`);
         }
 
         function renderNearbyPois() {
-            const g = document.getElementById('svg-nearby-pois');
-            if (!g) return;
-            const scale = getZoomScaleFactor();
-            const svg = document.querySelector('#radar-container svg');
-            const rect = svg ? svg.getBoundingClientRect() : null;
-            const cRect = document.getElementById('radar-container') ? document.getElementById('radar-container').getBoundingClientRect() : null;
-            if (!tacticalMap || !rect || !cRect || rect.width <= 0 || rect.height <= 0 || !nearbyPois.length) {
-                g.innerHTML = '';
-                return;
+            if (!tacticalMap) return;
+            if (!poiLayerGroup) {
+                poiLayerGroup = L.layerGroup().addTo(tacticalMap);
             }
-            g.innerHTML = nearbyPois.map((p) => {
-                const pt = tacticalMap.latLngToContainerPoint([p.lat, p.lon]);
-                const x = ((pt.x + cRect.left - rect.left) / rect.width) * 300;
-                const y = ((pt.y + cRect.top - rect.top) / rect.height) * 300;
-                const col = p.claimed ? '#64748b' : '#22d3ee';
-                return `<g class="${p.claimed ? '' : 'poi-blink'}" data-poi-id="${p.id}" transform="translate(${x.toFixed(1)}, ${y.toFixed(1)}) scale(${scale.toFixed(2)})">
-                    <circle r="12" fill="${col}" fill-opacity="0.22" stroke="${col}" stroke-width="1.6" stroke-dasharray="3 2"/>
-                    <text y="3.5" text-anchor="middle" font-size="10">${p.claimed ? '✅' : p.icon}</text>
-                    <text y="20" text-anchor="middle" fill="${col}" font-size="6.8" font-family="monospace">${p.claimed ? 'OK' : p.name}</text>
-                </g>`;
-            }).join('');
+            poiLayerGroup.clearLayers();
+            if (!nearbyPois.length) return;
+
+            nearbyPois.forEach((p) => {
+                const radiusMeters = p.radiusMeters || POI_PROXIMITY_METERS;
+                const near = !p.claimed && lastGpsCoords && computeHaversineMeters(lastGpsCoords.lat, lastGpsCoords.lon, p.lat, p.lon) <= radiusMeters;
+                const col = p.claimed ? '#64748b' : (near ? '#ffffff' : '#22d3ee');
+
+                L.circle([p.lat, p.lon], {
+                    radius: radiusMeters,
+                    color: col,
+                    weight: near ? 2.5 : 1.4,
+                    dashArray: '4 4',
+                    fillColor: '#22d3ee',
+                    fillOpacity: p.claimed ? 0.04 : (near ? 0.22 : 0.1),
+                    interactive: false
+                }).addTo(poiLayerGroup);
+
+                const size = near ? 34 : 26;
+                const icon = L.divIcon({
+                    className: 'mission-poi-marker',
+                    iconSize: [size, size],
+                    iconAnchor: [size / 2, size / 2],
+                    html: `<div class="${p.claimed ? '' : 'poi-blink'}" style="display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;transform:${near ? 'scale(1.18)' : 'scale(1)'};">
+                        <div style="width:${size}px;height:${size}px;border-radius:9999px;background:rgba(8,47,73,0.88);border:2px solid ${col};display:flex;align-items:center;justify-content:center;font-size:${near ? '16px' : '12px'};box-shadow:0 0 ${near ? '14px' : '6px'} rgba(34,211,238,0.65);">${p.claimed ? '✅' : p.icon}</div>
+                        <span style="margin-top:2px;padding:0 4px;border-radius:6px;background:rgba(2,6,23,0.88);color:${col};font-size:9px;font-family:monospace;white-space:nowrap;">${p.claimed ? 'OK' : p.name}</span>
+                    </div>`
+                });
+
+                const marker = L.marker([p.lat, p.lon], { icon }).addTo(poiLayerGroup);
+                marker.on('click', (ev) => {
+                    L.DomEvent.stopPropagation(ev);
+                    if (p.claimed) return;
+                    const dist = lastGpsCoords ? Math.round(computeHaversineMeters(lastGpsCoords.lat, lastGpsCoords.lon, p.lat, p.lon)) : 0;
+                    if (lastGpsCoords && dist > radiusMeters) {
+                        showToast(`⚠️ Entre dans la zone GPS de ${p.name} (≤ ${radiusMeters}m, actuel ${dist}m).`);
+                        return;
+                    }
+                    p.claimed = true;
+                    totalPoints += p.reward;
+                    updatePointsUI();
+                    renderNearbyPois();
+                    checkProximityBannerAndBomb();
+                    showToast(`${p.icon} ${p.name} validée en zone GPS ! +${p.reward} PTS`);
+                });
+            });
         }
 
         function applyRealGpsSample(pos) {
@@ -770,6 +859,14 @@
             if (!lastPoiSpawnCoords || computeHaversineMeters(lastPoiSpawnCoords.lat, lastPoiSpawnCoords.lon, lat, lon) > 150) {
                 spawnNearbyPois(lat, lon);
             }
+            if (activeBomb.defused) {
+                activeBomb = createRandomBomb(lat, lon);
+            } else {
+                activeBomb.distanceMeters = Math.round(computeHaversineMeters(lat, lon, activeBomb.lat, activeBomb.lon));
+                if (activeBomb.distanceMeters <= BOMB_PROXIMITY_METERS && !bombDefuseInterval) {
+                    startBombDefuseCountdown();
+                }
+            }
             checkProximityBannerAndBomb();
             const hudMove = document.getElementById('hud-movement');
             if (hudMove) hudMove.innerText = `📍 ${Math.round(totalGpsMeters)}m${acc !== null ? ` • ±${acc}m` : ''}`;
@@ -778,10 +875,18 @@
 
         function checkProximityBannerAndBomb() {
             const banner = document.getElementById('map-proximity-banner');
-            if (!banner || !lastGpsCoords) return;
-            const nearPoi = nearbyPois.find((p) => !p.claimed && computeHaversineMeters(lastGpsCoords.lat, lastGpsCoords.lon, p.lat, p.lon) <= 45);
+            if (!banner) return;
+            if (!lastGpsCoords) {
+                banner.classList.add('hidden');
+                return;
+            }
+            const nearPoi = nearbyPois.find((p) => {
+                const radiusMeters = p.radiusMeters || POI_PROXIMITY_METERS;
+                return !p.claimed && computeHaversineMeters(lastGpsCoords.lat, lastGpsCoords.lon, p.lat, p.lon) <= radiusMeters;
+            });
             if (nearPoi) {
-                banner.innerText = `📍 ${nearPoi.icon} ${nearPoi.name} juste à côté ! Clique pour récupérer.`;
+                const dist = Math.round(computeHaversineMeters(lastGpsCoords.lat, lastGpsCoords.lon, nearPoi.lat, nearPoi.lon));
+                banner.innerText = `📍 ${nearPoi.icon} ${nearPoi.name.toUpperCase()} (${dist}m) — TOUCHE POUR VALIDER !`;
                 banner.classList.remove('hidden');
             } else {
                 banner.classList.add('hidden');
@@ -850,6 +955,7 @@
                     scrollWheelZoom: true
                 }).setView([homeAnchorCoords.lat, homeAnchorCoords.lon], 16);
                 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(tacticalMap);
+                poiLayerGroup = L.layerGroup().addTo(tacticalMap);
                 gpsTrailPolyline = L.polyline([], {
                     color: '#22d3ee',
                     weight: 3,
@@ -879,9 +985,10 @@
         function applyAgentRotation(deg) {
             if (typeof deg !== 'number' || Number.isNaN(deg)) return;
             const normalized = ((deg % 360) + 360) % 360;
-            smoothHeading = normalized;
+            const delta = ((normalized - smoothHeading + 540) % 360) - 180;
+            smoothHeading = smoothHeading + delta;
             const arr = document.getElementById('agent-arrow');
-            if (arr) arr.setAttribute('transform', `rotate(${normalized.toFixed(1)})`);
+            if (arr) arr.style.transform = `rotate(${smoothHeading.toFixed(1)}deg)`;
         }
 
         function syncHomeAnchorOnMap() {
@@ -910,7 +1017,6 @@
             const crateG = document.getElementById('svg-crate');
             const bombG = document.getElementById('svg-bomb');
             const cp = projectOffsetToSvg(gpsCrate.angleDeg, gpsCrate.distanceMeters);
-            const bp = projectOffsetToSvg(activeBomb.angleDeg, activeBomb.distanceMeters);
 
             if (crateG) {
                 const col = gpsCrate.collected ? '#64748b' : '#fbbf24';
@@ -921,13 +1027,20 @@
                 </g>`;
             }
             if (bombG) {
-                const col = activeBomb.defused ? '#64748b' : '#f87171';
-                bombG.innerHTML = `<g transform="translate(${bp.x.toFixed(1)}, ${bp.y.toFixed(1)}) scale(${scale.toFixed(2)})">
-                    <circle r="13" fill="${col}" fill-opacity="0.2" stroke="${col}" stroke-width="1.6" stroke-dasharray="4 2"/>
-                    <text y="4" text-anchor="middle" font-size="12">💣</text>
-                    ${activeBomb.defused ? '' : '<text x="10" y="-8" text-anchor="middle" font-size="10" class="crate-tension-flame">🔥</text>'}
-                    <text y="22" text-anchor="middle" fill="${col}" font-size="7.5" font-family="monospace">${activeBomb.defused ? 'OK' : activeBomb.distanceMeters + 'm'}</text>
-                </g>`;
+                if (activeBomb.defused) {
+                    bombG.innerHTML = '';
+                } else {
+                    const bp = (tacticalMap && typeof activeBomb.lat === 'number')
+                        ? projectLatLngToSvg(activeBomb.lat, activeBomb.lon)
+                        : { x: 215, y: 95 };
+                    const col = '#f87171';
+                    bombG.innerHTML = `<g class="poi-blink" transform="translate(${bp.x.toFixed(1)}, ${bp.y.toFixed(1)}) scale(${scale.toFixed(2)})">
+                        <circle r="15" fill="${col}" fill-opacity="0.26" stroke="#ef4444" stroke-width="2" stroke-dasharray="4 2"/>
+                        <text y="4.5" text-anchor="middle" font-size="13">💣</text>
+                        <text x="11" y="-9" text-anchor="middle" font-size="10" class="crate-tension-flame">🔥</text>
+                        <text y="24" text-anchor="middle" fill="#fca5a5" font-size="7.5" font-family="monospace">${activeBomb.distanceMeters}m</text>
+                    </g>`;
+                }
             }
             const hc = document.getElementById('hud-crate-status');
             const hb = document.getElementById('hud-bomb-status');
@@ -949,9 +1062,10 @@
 
         function getDawnAggressionMultiplier() {
             const h = new Date().getHours();
-            if (h >= 5 && h < 7) return 1.85;
-            if (h >= 3 && h < 5) return 1.45;
-            return 1.0;
+            if (h >= 5 && h < 7) return 2.6;
+            if (h >= 3 && h < 5) return 2.15;
+            if (h >= 22 || h < 3) return 1.85;
+            return 1.6;
         }
 
         function renderDefenses() {
@@ -1080,16 +1194,18 @@
                 b.innerText = 'Défendent le bouclier au domicile.';
                 e.innerText = '';
             } else if (inspectorKind === 'shield') {
-                t.innerText = `🛡️ BOUCLIER (${Math.round(shieldHp)}%)`;
-                b.innerText = `État : ${shieldElectrified ? 'ÉLECTRIFIÉ' : 'ACTIF'} • Fixe au domicile.`;
-                e.innerText = '';
+                const hp = Math.round(shieldHp);
+                const missing = Math.max(0, 100 - hp);
+                t.innerText = `🛡️ BOUCLIER DOMICILE (${hp}% / 100%)`;
+                b.innerText = `Restant : ${hp}% (manque ${missing}%) • Électrifié : ${shieldElectrified ? 'OUI ⚡' : 'NON'} • Drones: ${drones.length} • Soldats: ${soldiers.length}`;
+                e.innerText = 'Renforcement (80 ⭐) & Électrification (150 ⭐) disponibles.';
             } else if (inspectorKind === 'crate') {
                 t.innerText = '📦 COFFRE GPS';
                 b.innerText = gpsCrate.collected ? 'Coffre déjà ouvert.' : `Récompense : +${gpsCrate.rewardPoints} PTS`;
                 e.innerText = gpsCrate.collected ? '' : `Distance : ${gpsCrate.distanceMeters} m`;
             } else if (inspectorKind === 'bomb') {
                 t.innerText = '💣 BOMBE À DÉSACTIVER';
-                b.innerText = activeBomb.defused ? 'Zone sécurisée.' : `Récompense : +${activeBomb.rewardPoints} PTS`;
+                b.innerText = activeBomb.defused ? 'Zone sécurisée.' : `Approche-toi à ≤ ${BOMB_PROXIMITY_METERS}m pour lancer le décompte 30s (+${activeBomb.rewardPoints} PTS).`;
                 e.innerText = activeBomb.defused ? '' : `Distance : ${activeBomb.distanceMeters} m`;
             }
         }
@@ -1183,10 +1299,24 @@
             if (now - lastActionTime < 180) return;
             lastActionTime = now;
 
-            if (a === 'open-shop') { updatePointsUI(); document.getElementById('shop-modal').classList.remove('hidden'); }
+            if (a === 'open-shop') {
+                document.getElementById('level-info-modal').classList.add('hidden');
+                updatePointsUI();
+                document.getElementById('shop-modal').classList.remove('hidden');
+            }
             else if (a === 'close-shop') { document.getElementById('shop-modal').classList.add('hidden'); }
-            else if (a === 'inspect-zombies') openInspector('zombie');
-            else if (a === 'send-sms-alert') sendSmsAlert('T-30 MIN');
+            else if (a === 'open-level-modal') {
+                const lvl = Math.max(1, Math.floor(totalPoints / 250) + 1);
+                const nextPts = lvl * 250;
+                const rem = Math.max(0, nextPts - totalPoints);
+                document.getElementById('level-modal-title').innerText = `⚡ NIVEAU ${lvl}`;
+                document.getElementById('level-modal-sub').innerText = `Palier actuel : ${lvl} • Prochain : ${lvl + 1}`;
+                document.getElementById('level-modal-points').innerText = `${totalPoints} ⭐`;
+                document.getElementById('level-modal-next').innerText = `${nextPts} ⭐`;
+                document.getElementById('level-modal-remaining').innerText = rem > 0 ? `Encore ${rem} ⭐ pour atteindre le niveau ${lvl + 1}.` : 'Palier atteint !';
+                document.getElementById('level-info-modal').classList.remove('hidden');
+            }
+            else if (a === 'close-level-modal') { document.getElementById('level-info-modal').classList.add('hidden'); }
             else if (a === 'buy-drone') {
                 if (totalPoints < 120) return showToast('❌ Pas assez de points (120 requis)');
                 totalPoints -= 120; drones.push({ id: Date.now(), battery: 100, angle: Math.random() * 6.28, speed: 0.08 });
@@ -1219,16 +1349,29 @@
             }
             else if (a === 'defuse-bomb') {
                 if (activeBomb.defused) {
-                    activeBomb = { angleDeg: Math.floor(Math.random() * 360), distanceMeters: 180 + Math.floor(Math.random() * 250), defused: false, rewardPoints: 120 };
-                    showToast('💣 Nouvelle bombe actualisée sur la carte !');
+                    const ref = lastGpsCoords || homeAnchorCoords;
+                    activeBomb = createRandomBomb(ref.lat, ref.lon);
+                    showToast('💣 Nouvelle bombe placée aléatoirement sur la carte !');
                     renderCrateAndBomb();
-                } else {
+                } else if (lastGpsCoords && computeHaversineMeters(lastGpsCoords.lat, lastGpsCoords.lon, activeBomb.lat, activeBomb.lon) <= BOMB_PROXIMITY_METERS) {
                     startBombDefuseCountdown();
+                } else {
+                    showToast(`⚠️ Approche-toi à ≤ ${BOMB_PROXIMITY_METERS}m de la bombe (${activeBomb.distanceMeters}m) !`);
                 }
             }
             else if (a === 'cancel-defuse') { cancelBombDefuseCountdown(); }
-            else if (a === 'zone-maison') { currentZone = 'maison'; showFullTrailOnMap = false; if (gpsTrailPolyline) gpsTrailPolyline.setLatLngs([]); updateZoneTabsUI(); syncHomeAnchorOnMap(); nextMission(false); }
-            else if (a === 'zone-exterieur') { currentZone = 'exterieur'; showFullTrailOnMap = false; if (gpsTrailPolyline) gpsTrailPolyline.setLatLngs([]); updateZoneTabsUI(); syncHomeAnchorOnMap(); nextMission(false); }
+            else if (a === 'zone-maison') {
+                currentZone = 'maison'; showFullTrailOnMap = false; if (gpsTrailPolyline) gpsTrailPolyline.setLatLngs([]);
+                const ref = lastGpsCoords || homeAnchorCoords;
+                spawnNearbyPois(ref.lat, ref.lon);
+                updateZoneTabsUI(); syncHomeAnchorOnMap(); nextMission(false);
+            }
+            else if (a === 'zone-exterieur') {
+                currentZone = 'exterieur'; showFullTrailOnMap = false; if (gpsTrailPolyline) gpsTrailPolyline.setLatLngs([]);
+                const ref = lastGpsCoords || homeAnchorCoords;
+                spawnNearbyPois(ref.lat, ref.lon);
+                updateZoneTabsUI(); syncHomeAnchorOnMap(); nextMission(false);
+            }
             else if (a === 'zone-dex') { currentZone = 'dex'; showFullTrailOnMap = false; if (gpsTrailPolyline) gpsTrailPolyline.setLatLngs([]); updateZoneTabsUI(); syncHomeAnchorOnMap(); nextMission(false); }
             else if (a === 'zone-pas') {
                 document.getElementById('summary-total-steps').innerText = dailyStepsCount;
@@ -1245,6 +1388,8 @@
                 if (gpsTrailPolyline) gpsTrailPolyline.setLatLngs(gpsTrailPoints);
                 showToast('🗺️ Tracé complet de tes pas affiché sur la carte !');
             }
+            else if (a === 'inspect-zombies') openInspector('zombie');
+            else if (a === 'send-sms-alert') sendSmsAlert('T-30 MIN');
             else if (a === 'deploy-drone') { drones.push({ id: Date.now(), battery: 100, angle: Math.random() * 6.28, speed: 0.08 }); renderDefenses(); showToast('🛸 Drone déployé (100%)'); }
             else if (a === 'deploy-soldier') { soldiers.push({ id: Date.now(), angle: Math.random() * 6.28 }); renderDefenses(); showToast('🪖 Soldat déployé'); }
             else if (a === 'electrify-shield') { shieldElectrified = !shieldElectrified; showToast(shieldElectrified ? '⚡ Bouclier électrifié' : '🛡️ Mode normal'); }
@@ -1263,7 +1408,6 @@
             else if (a === 'close-inspector') { inspectorKind = null; document.getElementById('radar-inspector-card').classList.add('hidden'); }
             else if (a === 'cam-photo') document.getElementById('photo-capture-input').click();
             else if (a === 'cam-video') document.getElementById('video-capture-input').click();
-            else if (a === 'add-step') { currentSteps = Math.min(targetSteps, currentSteps + 1); dailyStepsCount++; document.getElementById('step-counter').innerText = `${currentSteps} / ${targetSteps} PAS`; document.getElementById('step-progress').style.width = `${(currentSteps / targetSteps) * 100}%`; document.getElementById('daily-steps-counter').innerText = dailyStepsCount; document.getElementById('daily-steps-inline').innerText = `${dailyStepsCount} pas aujourd'hui`; syncValidateButton(); }
             else if (a === 'add-dex') { currentDex = Math.min(targetDex, currentDex + 1); document.getElementById('dex-counter').innerText = `${currentDex} / ${targetDex} ${currentMission.unit || 'RÉP'}`; document.getElementById('dex-progress').style.width = `${(currentDex / targetDex) * 100}%`; syncValidateButton(); }
             else if (a === 'complete-dex') { currentDex = targetDex; document.getElementById('dex-counter').innerText = `${currentDex} / ${targetDex} ${currentMission.unit || 'RÉP'}`; document.getElementById('dex-progress').style.width = '100%'; syncValidateButton(); }
             else if (a === 'validate-mission') { isCompleted = true; clearInterval(timerInterval); document.getElementById('success-screen').classList.remove('hidden'); }
@@ -1278,37 +1422,38 @@
                 handleAction(btn.getAttribute('data-action'));
                 return;
             }
-            const poiEl = e.target.closest('[data-poi-id]');
-            if (poiEl) {
-                const poiId = parseInt(poiEl.getAttribute('data-poi-id'), 10);
-                const poi = nearbyPois.find((p) => p.id === poiId);
-                if (poi && !poi.claimed) {
-                    poi.claimed = true;
-                    totalPoints += poi.reward;
-                    updatePointsUI();
-                    renderNearbyPois();
-                    showToast(`${poi.icon} ${poi.name} récupérée ! +${poi.reward} PTS`);
-                }
-                return;
-            }
             if (e.target.closest('#svg-zombies')) openInspector('zombie');
             else if (e.target.closest('#svg-drones')) openInspector('drone');
             else if (e.target.closest('#svg-soldiers')) openInspector('soldier');
             else if (e.target.closest('#home-shield-ring')) openInspector('shield');
             else if (e.target.closest('#svg-crate')) openInspector('crate');
-            else if (e.target.closest('#svg-bomb')) openInspector('bomb');
+            else if (e.target.closest('#svg-bomb')) {
+                if (!activeBomb.defused && lastGpsCoords && computeHaversineMeters(lastGpsCoords.lat, lastGpsCoords.lon, activeBomb.lat, activeBomb.lon) <= BOMB_PROXIMITY_METERS) {
+                    startBombDefuseCountdown();
+                } else {
+                    openInspector('bomb');
+                }
+            }
         }
 
         document.addEventListener('click', onGlobalInteract, true);
         document.addEventListener('pointerup', onGlobalInteract, true);
 
-        window.addEventListener('deviceorientation', (e) => {
+        function handleOrientationEvent(e) {
+            let heading = null;
             if (typeof e.webkitCompassHeading === 'number' && !Number.isNaN(e.webkitCompassHeading)) {
-                applyAgentRotation(e.webkitCompassHeading);
+                heading = e.webkitCompassHeading;
             } else if (typeof e.alpha === 'number' && !Number.isNaN(e.alpha)) {
-                applyAgentRotation(360 - e.alpha);
+                const screenAngle = (window.screen && window.screen.orientation && typeof window.screen.orientation.angle === 'number')
+                    ? window.screen.orientation.angle
+                    : (typeof window.orientation === 'number' ? window.orientation : 0);
+                heading = (360 - e.alpha + screenAngle) % 360;
             }
-        });
+            if (heading !== null) applyAgentRotation(heading);
+        }
+
+        window.addEventListener('deviceorientationabsolute', handleOrientationEvent, true);
+        window.addEventListener('deviceorientation', handleOrientationEvent, true);
 
         function initApp() {
             try {
